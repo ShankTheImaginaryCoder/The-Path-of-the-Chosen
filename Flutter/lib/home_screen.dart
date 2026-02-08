@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'settings_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -38,9 +39,10 @@ class _HomeScreenState extends State<HomeScreen> {
     _userFuture = _getCurrentUser();
   }
 
-  void _onTabSelected(int index) {
-    setState(() => _selectedIndex = index);
-  }
+void _onTabSelected(int index) {
+  setState(() => _selectedIndex = index);
+}
+
 
   @override
   Widget build(BuildContext context) {
@@ -68,37 +70,53 @@ class _HomeScreenState extends State<HomeScreen> {
                 // Main content
                 Column(
                   children: [
-                    // Top bar with dummy GPS button
+                    // Top bar with profile and GPS button
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                       child: Row(
-                        mainAxisAlignment: MainAxisAlignment.end,
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          IconButton(
-                            onPressed: () async {
-                              final confirm = await showDialog<bool>(
-                                context: context,
-                                builder: (context) => AlertDialog(
-                                  title: const Text('Confirm sign out'),
-                                  content: const Text('Are you sure you want to sign out?'),
-                                  actions: [
-                                    TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-                                    TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Sign out')),
-                                  ],
-                                ),
-                              );
-
-                              if (confirm == true) {
-                                await _signOut(context);
-                              }
-                            },
-                            icon: const Icon(Icons.logout, color: Color(0xFF6B7280)),
+                          // Profile button
+                          CircleAvatar(
+                            radius: 20,
+                            backgroundColor: const Color(0xFFDDEBFF),
+                            child: IconButton(
+                              onPressed: () {
+                                Navigator.pushNamed(context, '/profile');
+                              },
+                              icon: Icon(Icons.person, size: 24, color: Colors.grey.shade700),
+                              padding: EdgeInsets.zero,
+                            ),
                           ),
-                          IconButton(
-                            onPressed: () {
-                              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('GPS location (dummy)')));
-                            },
-                            icon: const Icon(Icons.gps_fixed, color: Color(0xFF2F6BED)),
+                          Row(
+                            children: [
+                              IconButton(
+                                onPressed: () async {
+                                  final confirm = await showDialog<bool>(
+                                    context: context,
+                                    builder: (context) => AlertDialog(
+                                      title: const Text('Confirm sign out'),
+                                      content: const Text('Are you sure you want to sign out?'),
+                                      actions: [
+                                        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+                                        TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Sign out')),
+                                      ],
+                                    ),
+                                  );
+
+                                  if (confirm == true) {
+                                    await _signOut(context);
+                                  }
+                                },
+                                icon: const Icon(Icons.logout, color: Color(0xFF6B7280)),
+                              ),
+                              IconButton(
+                                onPressed: () {
+                                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('GPS location (dummy)')));
+                                },
+                                icon: const Icon(Icons.gps_fixed, color: Color(0xFF2F6BED)),
+                              ),
+                            ],
                           ),
                         ],
                       ),
@@ -106,63 +124,35 @@ class _HomeScreenState extends State<HomeScreen> {
 
                     const SizedBox(height: 8),
 
-                    // App title and primary CTA centered
+                    // Content based on selected tab
                     Expanded(
-                      child: Center(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Text(
-                              'The Path of the Chosen',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontSize: 34,
-                                fontWeight: FontWeight.bold,
-                                color: Color(0xFF163BB6),
-                                height: 1.05,
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                            Text(
-                              'Discover your direction. Start a short assessment to find curated career paths.',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(fontSize: 14, color: Colors.grey.shade700),
-                            ),
-                            const SizedBox(height: 32),
-                            SizedBox(
-                              width: 260,
-                              height: 56,
-                              child: ElevatedButton(
-                                onPressed: () {
-                                  // navigate to assessment flow (placeholder)
-                                  Navigator.pushNamed(context, '/assessment');
-                                },
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: const Color(0xFF163BB6),
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
-                                  elevation: 4,
-                                ),
-                                child: const Text('Start Assessment', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-                              ),
-                            ),
-                            const SizedBox(height: 20),
-                            Text('The assessment is quick and personalized.', style: TextStyle(color: Colors.grey.shade600)),
-                          ],
-                        ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: _buildContentForIndex(_selectedIndex, user),
                       ),
                     ),
 
                     // Bottom navigation
                     BottomNavigationBar(
-                      currentIndex: _selectedIndex,
-                      onTap: _onTabSelected,
-                      selectedItemColor: const Color(0xFF163BB6),
-                      items: const [
-                        BottomNavigationBarItem(icon: Icon(Icons.home_filled), label: 'Main'),
-                        BottomNavigationBarItem(icon: Icon(Icons.bookmark_border), label: 'Saved'),
-                        BottomNavigationBarItem(icon: Icon(Icons.person), label: 'Profile'),
-                      ],
-                    ),
+                        currentIndex: _selectedIndex,
+                        onTap: _onTabSelected,
+                        selectedItemColor: const Color(0xFF163BB6),
+                        items: const [
+                          BottomNavigationBarItem(
+                            icon: Icon(Icons.home),
+                            label: 'Home',
+                          ),
+                          BottomNavigationBarItem(
+                            icon: Icon(Icons.bookmark_border),
+                            label: 'Saved',
+                          ),
+                          BottomNavigationBarItem(
+                            icon: Icon(Icons.settings),
+                            label: 'Settings',
+                      ),
+  ],
+),
+
                   ],
                 ),
               ],
@@ -174,114 +164,55 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildContentForIndex(int index, User? user) {
-    switch (index) {
-      case 1:
-        // Saved / recommendations placeholder
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: const [
-            Text('Saved Recommendations', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-            SizedBox(height: 10),
-            Expanded(
-              child: Center(child: Text('No saved recommendations yet.', style: TextStyle(color: Colors.black54))),
-            ),
-          ],
-        );
-
-      case 2:
-        // Profile view
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text('Profile', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-            const SizedBox(height: 12),
-            Card(
-              elevation: 2,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Row(
-                  children: [
-                    CircleAvatar(radius: 28, backgroundColor: const Color(0xFFDDEBFF), child: Icon(Icons.person, size: 28, color: Colors.grey.shade700)),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(user?.displayName ?? 'No name', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-                          const SizedBox(height: 4),
-                          Text(user?.email ?? '', style: const TextStyle(color: Colors.black54)),
-                        ],
-                      ),
-                    ),
-                    SizedBox(
-                      width: 120,
-                      child: ElevatedButton(
-                        onPressed: () async {
-                          final confirm = await showDialog<bool>(
-                            context: context,
-                            builder: (context) => AlertDialog(
-                              title: const Text('Confirm sign out'),
-                              content: const Text('Are you sure you want to sign out?'),
-                              actions: [
-                                TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-                                TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Sign out')),
-                              ],
-                            ),
-                          );
-
-                          if (confirm == true) {
-                            await _signOut(context);
-                          }
-                        },
-                        style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent),
-                        child: const Text('Sign out'),
-                      ),
-                    )
-                  ],
-                ),
+  switch (index) {
+    case 1:
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: const [
+          Text(
+            'Saved Recommendations',
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+          ),
+          SizedBox(height: 10),
+          Expanded(
+            child: Center(
+              child: Text(
+                'No saved recommendations yet.',
+                style: TextStyle(color: Colors.black54),
               ),
             ),
-            const SizedBox(height: 12),
-            const Text('Account settings and preferences will appear here.', style: TextStyle(color: Colors.black54)),
-          ],
-        );
+          ),
+        ],
+      );
 
-      case 0:
-      default:
-        // Main landing content
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text('Overview', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-            const SizedBox(height: 10),
-            Card(
-              elevation: 2,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-              child: Padding(
-                padding: const EdgeInsets.all(14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: const [
-                    Text('Welcome to The Path of the Chosen', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-                    SizedBox(height: 8),
-                    Text('Discover curated recommendations to advance your career. Use the tabs below to navigate.', style: TextStyle(color: Colors.black54)),
-                  ],
-                ),
+    case 2:
+      return const SettingsScreen();
+
+    case 0:
+    default:
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Overview',
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 10),
+          Card(
+            elevation: 2,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: const Padding(
+              padding: EdgeInsets.all(14),
+              child: Text(
+                'Discover curated recommendations to advance your career.',
               ),
             ),
-            const SizedBox(height: 12),
-            Expanded(
-              child: Center(
-                child: Image(
-                  image: AssetImage('assets/illustration.png'),
-                  fit: BoxFit.contain,
-                  // The asset may not exist; this is a gentle placeholder.
-                ),
-              ),
-            ),
-          ],
-        );
-    }
+          ),
+        ],
+      );
   }
+}
+
 }

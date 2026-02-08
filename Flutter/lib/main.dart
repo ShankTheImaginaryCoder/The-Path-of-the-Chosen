@@ -2,7 +2,8 @@ import 'package:career_app/home_screen.dart';
 import 'package:career_app/login_screen.dart';
 import 'package:career_app/signup_screen.dart';
 import 'package:career_app/wrapper_screen.dart';
-import 'package:career_app/splash_screen.dart';
+import 'package:career_app/profile_screen.dart';
+import 'splash_screen.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 
@@ -28,6 +29,7 @@ class MyApp extends StatelessWidget {
         '/home': (_) => const HomeScreen(),
         '/login': (_) => const LoginScreen(),
         '/signup': (_) => const SignUpScreen(),
+        '/profile': (_) => const ProfileScreen(),
       },
     );
   }

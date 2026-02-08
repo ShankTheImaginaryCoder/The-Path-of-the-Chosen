@@ -36,8 +36,12 @@ dependencies:
   cupertino_icons: ^1.0.8
   firebase_auth: ^6.1.4
   firebase_core: ^4.4.0
+  firebase_storage: ^13.0.6
+  image_picker: ^1.1.1
+  shared_preferences: ^2.5.3
   flutter_signin_button: ^2.1.1
   splash_master: ^0.0.3
+  cloud_firestore: ^6.1.2
 
 dev_dependencies:
   flutter_test:
