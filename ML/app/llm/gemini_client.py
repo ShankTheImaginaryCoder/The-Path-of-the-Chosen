@@ -5,6 +5,9 @@ from app.llm.base import LLMClient
 from app.llm.retry import retry
 from app.core.exceptions import LLMError
 from app.core.config import Settings
+from app.utils.prompt_renderer import render_prompt
+from google import genai
+from google.genai import types
 
 class GeminiClient(LLMClient):
     """Client for Google Gemini API"""
@@ -17,29 +20,39 @@ class GeminiClient(LLMClient):
             raise LLMError("GEMINI_API_KEY not set in environment")
     
     @retry(max_attempts=3, delay=1.0, backoff=2.0)
-    async def call(self, prompt: str, **kwargs) -> Dict[str, Any]:
-        """Call Gemini API with prompt
+    async def call(self, system: str, user: str, input_data: Dict[str, Any]) -> Dict[str, Any]:
+        """Call Gemini API with system instruction, user prompt, and input data
         
         Args:
-            prompt: The prompt to send to Gemini
-            **kwargs: Additional parameters
+            system: System instruction that guides the model behavior
+            user: User prompt template with {placeholders}
+            input_data: Dictionary containing values for prompt placeholders
         
         Returns:
-            Parsed JSON response from Gemini
+            Dictionary containing status and Gemini response
         
         Raises:
             LLMError: If API call fails
         """
         try:
-            # Placeholder implementation - replace with actual Gemini API call
-            # This would typically use google-generativeai library
-            # response = client.generate_content(prompt)
-            # return json.loads(response.text)
+            # Render user prompt with input data
+            rendered_user_prompt = render_prompt(user, input_data)
             
-            return {
-                "status": "success",
-                "message": "Gemini API integration pending",
-                "recommendations": []
-            }
+            # Create client with API key and use async context manager
+            client = genai.Client(api_key=self.api_key)
+            async with client.aio as aclient:
+                # Call Gemini API with system instruction and user prompt using async client
+                response = await aclient.models.generate_content(
+                    model="gemini-2.5-flash-lite",
+                    config=types.GenerateContentConfig(
+                        systemInstruction=system  # type: ignore
+                    ),
+                    contents=rendered_user_prompt
+                )
+                
+                return {
+                    "status": "success",
+                    "response": response.text
+                }
         except Exception as e:
             raise LLMError(f"Gemini API error: {str(e)}")

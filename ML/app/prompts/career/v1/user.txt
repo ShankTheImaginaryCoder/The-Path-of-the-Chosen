@@ -1,0 +1,8 @@
+Based on the following profile, provide career recommendations:
+
+Skills: {skills}
+Experience: {experience}
+Education: {education}
+Interests: {interests}
+
+Please analyze this information and suggest suitable career paths with actionable steps for career advancement.

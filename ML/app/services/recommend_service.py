@@ -14,11 +14,25 @@ class RecommendService:
         self.prompt_renderer = PromptRenderer()
     
     async def generate_recommendation(self, request: Dict[str, Any]) -> Dict[str, Any]:
-        """Generate career recommendation using LLM"""
-        prompt = self.prompt_renderer.render(
+        """Generate career recommendation using LLM
+        
+        Args:
+            request: Dictionary containing skills, experience, education, interests
+        
+        Returns:
+            Dictionary with Gemini response
+        """
+        # Load system and user prompts separately
+        system_prompt, user_prompt = self.prompt_renderer.load_prompts_separate(
             template="career/v1",
             context=request
         )
-        result = await self.llm_client.call(prompt)
-        # If result is already a dict/JSON, return it directly
+        
+        # Call Gemini with system instruction, user prompt, and input data
+        result = await self.llm_client.call(
+            system=system_prompt,
+            user=user_prompt,
+            input_data=request
+        )
+        
         return result
