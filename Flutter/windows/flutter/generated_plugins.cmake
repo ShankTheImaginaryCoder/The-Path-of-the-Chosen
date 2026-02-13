@@ -7,9 +7,13 @@ list(APPEND FLUTTER_PLUGIN_LIST
   file_selector_windows
   firebase_auth
   firebase_core
+<<<<<<< Updated upstream
   firebase_storage
   rive_common
   url_launcher_windows
+=======
+  rive_common
+>>>>>>> Stashed changes
 )
 
 list(APPEND FLUTTER_FFI_PLUGIN_LIST
