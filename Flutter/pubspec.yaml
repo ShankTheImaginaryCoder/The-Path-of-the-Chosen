@@ -36,8 +36,15 @@ dependencies:
   cupertino_icons: ^1.0.8
   firebase_auth: ^6.1.4
   firebase_core: ^4.4.0
+  firebase_storage: ^13.0.6
+  image_picker: ^1.1.1
+  shared_preferences: ^2.5.3
   flutter_signin_button: ^2.1.1
   splash_master: ^0.0.3
+  cloud_firestore: ^6.1.2
+  provider: ^6.0.5
+  url_launcher: ^6.2.2
+
 
 dev_dependencies:
   flutter_test:
@@ -67,7 +74,7 @@ flutter:
   #   - images/a_dot_ham.jpeg
 
   assets:
-    - assets/splash.png
+    - assets/splash1.png
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images
