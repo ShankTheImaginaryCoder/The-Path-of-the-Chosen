@@ -1,8 +1,23 @@
-Based on the following profile, provide career recommendations:
+Analyze the following user profile and provide career recommendations in JSON format ONLY:
 
-Skills: {skills}
-Experience: {experience}
-Education: {education}
-Interests: {interests}
+User Skills: {skills}
+User Experience: {experience}
+User Education: {education}
+User Interests: {interests}
 
-Please analyze this information and suggest suitable career paths with actionable steps for career advancement.
+Based on this profile, return exactly this JSON structure with 3-5 career recommendations:
+```json
+{
+  "recommendations": [
+    {"career": "title", "match_score": 95, "reasoning": "explanation"},
+    {"career": "title", "match_score": 85, "reasoning": "explanation"},
+    {"career": "title", "match_score": 75, "reasoning": "explanation"}
+  ]
+}
+```
+
+IMPORTANT:
+- Respond with ONLY valid JSON
+- No explanations, no markdown, no extra text
+- match_score must be a NUMBER (0-100), not a string
+- Order recommendations by match_score descending
