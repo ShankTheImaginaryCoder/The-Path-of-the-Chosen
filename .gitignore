@@ -1,0 +1,123 @@
+# Environment Variables
+.env
+.env.local
+.env.*.local
+*.env
+
+# Node / Backend
+Backend/node_modules/
+Backend/package-lock.json
+Backend/yarn.lock
+Backend/.DS_Store
+
+# Firebase / Google Services
+**/serviceAccountKey.json
+**/google-services.json
+**/firebase-debug.log
+
+# Flutter / Dart
+Flutter/build/
+Flutter/.dart_tool/
+Flutter/.packages
+Flutter/pubspec.lock
+Flutter/coverage/
+Flutter/.plugin_symlinks/
+Flutter/symlink-dir/
+Flutter/flutter_export_environment.sh
+Flutter/.env
+Flutter/.env.local
+
+# Flutter Android
+Flutter/android/local.properties
+Flutter/android/.gradle/
+Flutter/android/app/debug/
+Flutter/android/app/profile/
+Flutter/android/app/release/
+Flutter/android/.idea/
+Flutter/android/**/*.keystore
+Flutter/android/**/*.jks
+
+# Flutter iOS
+Flutter/ios/Flutter/Flutter.framework/
+Flutter/ios/Flutter/Flutter.podspec
+Flutter/ios/Pods/
+Flutter/ios/.symlinks/
+Flutter/ios/Flutter/Flutter.podspec
+Flutter/ios/Flutter/flutter_export_environment.sh
+
+# Python / ML
+ML/.venv/
+ML/venv/
+ML/__pycache__/
+ML/**/*.pyc
+ML/**/*.pyo
+ML/**/*.pyd
+ML/.Python
+ML/env/
+ML/build/
+ML/develop-eggs/
+ML/dist/
+ML/downloads/
+ML/eggs/
+ML/.eggs/
+ML/lib/
+ML/lib64/
+ML/parts/
+ML/sdist/
+ML/var/
+ML/wheels/
+ML/*.egg-info/
+ML/.installed.cfg
+ML/*.egg
+ML/MANIFEST
+ML/.pytest_cache/
+ML/.coverage
+ML/htmlcov/
+ML/.env
+ML/.env.local
+
+# IDE / Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+*.sublime-project
+*.sublime-workspace
+.DS_Store
+Thumbs.db
+*.log
+
+# OS Files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+
+# API Keys and Secrets
+**/config/secrets.*
+**/config/*key*
+**/.keys/
+**/secrets/
+*.key
+*.pem
+*.p12
+*.pfx
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+*.realm
+
+# Temporary Files
+tmp/
+temp/
+*.tmp
+*.bak
+
+# Package lock files (optional - uncomment if needed)
+# **/package-lock.json
+# **/yarn.lock
