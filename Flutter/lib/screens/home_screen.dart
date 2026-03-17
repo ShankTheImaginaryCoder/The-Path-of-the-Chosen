@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'dart:math' as math;
 import 'package:firebase_auth/firebase_auth.dart';
 import 'settings_screen.dart';
 
@@ -102,26 +103,24 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
 
     // Auto-scroll quotes
     Future.delayed(const Duration(seconds: 3), _autoScrollQuotes);
-    
-    _lifecycleObserver = _AppLifecycleObserver(
-      onResumed: _refreshUserData,
-    );
+
+    _lifecycleObserver = _AppLifecycleObserver(onResumed: _refreshUserData);
     WidgetsBinding.instance.addObserver(_lifecycleObserver);
   }
 
   void _autoScrollQuotes() {
     if (!mounted) return;
-    
+
     setState(() {
       _currentQuotePage = (_currentQuotePage + 1) % _motivationalQuotes.length;
     });
-    
+
     _pageController.animateToPage(
       _currentQuotePage,
       duration: const Duration(milliseconds: 500),
       curve: Curves.easeInOut,
     );
-    
+
     Future.delayed(const Duration(seconds: 5), _autoScrollQuotes);
   }
 
@@ -133,7 +132,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     WidgetsBinding.instance.removeObserver(_lifecycleObserver);
     super.dispose();
   }
-  
+
   void _refreshUserData() {
     if (mounted) {
       setState(() {
@@ -226,7 +225,10 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                 onPressed: () {
                   _showNotificationsBottomSheet();
                 },
-                icon: const Icon(Icons.notifications_rounded, color: Colors.white),
+                icon: const Icon(
+                  Icons.notifications_rounded,
+                  color: Colors.white,
+                ),
               ),
             ),
             Positioned(
@@ -250,45 +252,45 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
             ),
           ],
         ),
-        Container(
-          margin: const EdgeInsets.only(right: 12),
-          decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.2),
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: IconButton(
-            onPressed: () async {
-              final confirm = await showDialog<bool>(
-                context: context,
-                builder: (context) => AlertDialog(
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  title: const Text('Confirm sign out'),
-                  content: const Text('Are you sure you want to sign out?'),
-                  actions: [
-                    TextButton(
-                      onPressed: () => Navigator.pop(context, false),
-                      child: const Text('Cancel'),
-                    ),
-                    TextButton(
-                      onPressed: () => Navigator.pop(context, true),
-                      style: TextButton.styleFrom(
-                        foregroundColor: Colors.red,
-                      ),
-                      child: const Text('Sign out'),
-                    ),
-                  ],
-                ),
-              );
+        // Container(
+        //   margin: const EdgeInsets.only(right: 12),
+        //   decoration: BoxDecoration(
+        //     color: Colors.white.withOpacity(0.2),
+        //     borderRadius: BorderRadius.circular(12),
+        //   ),
+        //   child: IconButton(
+        //     onPressed: () async {
+        //       final confirm = await showDialog<bool>(
+        //         context: context,
+        //         builder: (context) => AlertDialog(
+        //           shape: RoundedRectangleBorder(
+        //             borderRadius: BorderRadius.circular(20),
+        //           ),
+        //           title: const Text('Confirm sign out'),
+        //           content: const Text('Are you sure you want to sign out?'),
+        //           actions: [
+        //             TextButton(
+        //               onPressed: () => Navigator.pop(context, false),
+        //               child: const Text('Cancel'),
+        //             ),
+        //             TextButton(
+        //               onPressed: () => Navigator.pop(context, true),
+        //               style: TextButton.styleFrom(
+        //                 foregroundColor: Colors.red,
+        //               ),
+        //               child: const Text('Sign out'),
+        //             ),
+        //           ],
+        //         ),
+        //       );
 
-              if (confirm == true) {
-                await _signOut(context);
-              }
-            },
-            icon: const Icon(Icons.logout_rounded, color: Colors.white),
-          ),
-        ),
+        //       if (confirm == true) {
+        //         await _signOut(context);
+        //       }
+        //     },
+        //     icon: const Icon(Icons.logout_rounded, color: Colors.white),
+        //   ),
+        // ),
       ],
     );
   }
@@ -299,57 +301,142 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (context) => Container(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      builder:
+          (context) => Container(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Notifications',
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w700,
-                  ),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text(
+                      'Notifications',
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () {
+                        // Mark all as read
+                      },
+                      child: const Text('Mark all as read'),
+                    ),
+                  ],
                 ),
-                TextButton(
-                  onPressed: () {
-                    // Mark all as read
-                  },
-                  child: const Text('Mark all as read'),
+                const SizedBox(height: 16),
+                _buildNotificationItem(
+                  icon: Icons.event,
+                  title: 'Upcoming Career Fair',
+                  message: 'Don\'t miss the career fair on March 15th',
+                  time: '2h ago',
+                  color: const Color(0xFF3B82F6),
+                ),
+                const Divider(),
+                _buildNotificationItem(
+                  icon: Icons.star,
+                  title: 'New Career Match!',
+                  message: 'Check out the Data Scientist role',
+                  time: '5h ago',
+                  color: const Color(0xFFF59E0B),
+                ),
+                const Divider(),
+                _buildNotificationItem(
+                  icon: Icons.assignment,
+                  title: 'Assessment Reminder',
+                  message: 'Complete your Tier 2 assessment',
+                  time: '1d ago',
+                  color: const Color(0xFF8B5CF6),
                 ),
               ],
             ),
-            const SizedBox(height: 16),
-            _buildNotificationItem(
-              icon: Icons.event,
-              title: 'Upcoming Career Fair',
-              message: 'Don\'t miss the career fair on March 15th',
-              time: '2h ago',
-              color: const Color(0xFF3B82F6),
-            ),
-            const Divider(),
-            _buildNotificationItem(
-              icon: Icons.star,
-              title: 'New Career Match!',
-              message: 'Check out the Data Scientist role',
-              time: '5h ago',
-              color: const Color(0xFFF59E0B),
-            ),
-            const Divider(),
-            _buildNotificationItem(
-              icon: Icons.assignment,
-              title: 'Assessment Reminder',
-              message: 'Complete your Tier 2 assessment',
-              time: '1d ago',
-              color: const Color(0xFF8B5CF6),
-            ),
-          ],
-        ),
+          ),
+    );
+  }
+
+  void _showTier3ChoiceDialog() {
+    showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
+      builder:
+          (context) => SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text(
+                        'Proceed with Tier 3',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      IconButton(
+                        onPressed: () => Navigator.pop(context),
+                        icon: const Icon(Icons.close_rounded),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Choose how you want to proceed. You can upload a resume/CV to pre-fill answers or continue with the full questionnaire.',
+                    style: TextStyle(fontSize: 13, color: Color(0xFF6B7280)),
+                  ),
+                  const SizedBox(height: 12),
+                  ListTile(
+                    leading: Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF3B82F6).withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: const Icon(
+                        Icons.upload_file,
+                        color: Color(0xFF3B82F6),
+                      ),
+                    ),
+                    title: const Text('Upload Resume / CV'),
+                    subtitle: const Text('Pre-fill answers using your resume.'),
+                    onTap: () {
+                      Navigator.pop(context);
+                      Navigator.pushNamed(context, '/upload_resume');
+                    },
+                  ),
+                  ListTile(
+                    leading: Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF8B5CF6).withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: const Icon(
+                        Icons.question_answer_rounded,
+                        color: Color(0xFF8B5CF6),
+                      ),
+                    ),
+                    title: const Text('Continue with Questionnaire'),
+                    subtitle: const Text(
+                      'Proceed to the Tier 3 assessment questions.',
+                    ),
+                    onTap: () {
+                      Navigator.pop(context);
+                      Navigator.pushNamed(context, '/assessment_tier3');
+                    },
+                  ),
+                  const SizedBox(height: 8),
+                ],
+              ),
+            ),
+          ),
     );
   }
 
@@ -371,10 +458,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       ),
       title: Text(
         title,
-        style: const TextStyle(
-          fontWeight: FontWeight.w600,
-          fontSize: 14,
-        ),
+        style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
       ),
       subtitle: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -382,13 +466,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
           const SizedBox(height: 4),
           Text(message, style: const TextStyle(fontSize: 12)),
           const SizedBox(height: 4),
-          Text(
-            time,
-            style: TextStyle(
-              fontSize: 11,
-              color: Colors.grey[600],
-            ),
-          ),
+          Text(time, style: TextStyle(fontSize: 11, color: Colors.grey[600])),
         ],
       ),
       contentPadding: EdgeInsets.zero,
@@ -443,6 +521,22 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
         return Scaffold(
           backgroundColor: const Color(0xFFF8F9FD),
           appBar: _buildTopAppBar(user),
+          floatingActionButton: Padding(
+            padding: const EdgeInsets.only(
+              bottom: 50.0,
+            ), // same as Positioned bottom value
+            child: FloatingActionButton.small(
+              onPressed: () => Navigator.pushNamed(context, '/chat'),
+              backgroundColor: const Color(0xFF163BB6),
+              elevation: 6,
+              child: const Icon(
+                Icons.chat_rounded,
+                color: Colors.white,
+                size: 20,
+              ),
+            ),
+          ),
+          floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
           body: SafeArea(
             child: Column(
               children: [
@@ -546,22 +640,22 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
               children: [
                 _buildQuoteCarousel(),
                 const SizedBox(height: 20),
-                
+
                 // Quick Actions Section
                 _buildQuickActions(),
                 const SizedBox(height: 20),
-                
+
                 _buildStatsCard(),
                 const SizedBox(height: 20),
-                
+
                 // Career Recommendations
                 _buildRecommendationsSection(),
                 const SizedBox(height: 20),
-                
+
                 // Recent Activity Timeline
                 _buildRecentActivity(),
                 const SizedBox(height: 20),
-                
+
                 // Upcoming Events
                 _buildUpcomingEvents(),
               ],
@@ -572,8 +666,11 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   }
 
   Widget _buildQuoteCarousel() {
+    final textScale = MediaQuery.of(context).textScaleFactor;
+    final cardHeight = (190 * textScale).clamp(160.0, 320.0);
+
     return Container(
-      height: 160,
+      height: cardHeight,
       decoration: BoxDecoration(
         gradient: const LinearGradient(
           colors: [Color(0xFF163BB6), Color(0xFF3B5FD8)],
@@ -616,13 +713,18 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                             size: 28,
                           ),
                           const SizedBox(height: 12),
-                          Text(
-                            quote['quote'] as String,
-                            style: const TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w700,
-                              height: 1.4,
-                              color: Colors.white,
+                          Flexible(
+                            child: Text(
+                              quote['quote'] as String,
+                              style: const TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w700,
+                                height: 1.5,
+                                color: Colors.white,
+                              ),
+                              softWrap: true,
+                              maxLines: 4,
+                              overflow: TextOverflow.ellipsis,
                             ),
                           ),
                           const SizedBox(height: 8),
@@ -633,6 +735,8 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                               color: Colors.white.withOpacity(0.8),
                               fontWeight: FontWeight.w400,
                             ),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ],
                       ),
@@ -642,8 +746,8 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                       borderRadius: BorderRadius.circular(16),
                       child: Image.asset(
                         'assets/splash1.png',
-                        height: 100,
-                        width: 100,
+                        height: math.min(100.0, cardHeight * 0.5),
+                        width: math.min(100.0, cardHeight * 0.5),
                         fit: BoxFit.cover,
                       ),
                     ),
@@ -665,9 +769,10 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                   width: _currentQuotePage == index ? 24 : 8,
                   height: 8,
                   decoration: BoxDecoration(
-                    color: _currentQuotePage == index
-                        ? Colors.white
-                        : Colors.white.withOpacity(0.4),
+                    color:
+                        _currentQuotePage == index
+                            ? Colors.white
+                            : Colors.white.withOpacity(0.4),
                     borderRadius: BorderRadius.circular(4),
                   ),
                 ),
@@ -828,47 +933,49 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
             ],
           ),
           const SizedBox(height: 16),
-          ..._recentActivities.map((activity) => Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: (activity['color'] as Color).withOpacity(0.1),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        activity['icon'] as IconData,
-                        color: activity['color'] as Color,
-                        size: 16,
-                      ),
+          ..._recentActivities.map(
+            (activity) => Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: (activity['color'] as Color).withOpacity(0.1),
+                      shape: BoxShape.circle,
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            activity['title'] as String,
-                            style: const TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          Text(
-                            activity['time'] as String,
-                            style: const TextStyle(
-                              fontSize: 11,
-                              color: Color(0xFF6B7280),
-                            ),
-                          ),
-                        ],
-                      ),
+                    child: Icon(
+                      activity['icon'] as IconData,
+                      color: activity['color'] as Color,
+                      size: 16,
                     ),
-                  ],
-                ),
-              )),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          activity['title'] as String,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        Text(
+                          activity['time'] as String,
+                          style: const TextStyle(
+                            fontSize: 11,
+                            color: Color(0xFF6B7280),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         ],
       ),
     );
@@ -928,110 +1035,111 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
             ],
           ),
           const SizedBox(height: 16),
-          ..._upcomingEvents.map((event) => Container(
-                margin: const EdgeInsets.only(bottom: 12),
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF8F9FD),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: const Color(0xFF163BB6).withOpacity(0.1),
-                  ),
+          ..._upcomingEvents.map(
+            (event) => Container(
+              margin: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF8F9FD),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: const Color(0xFF163BB6).withOpacity(0.1),
                 ),
-                child: Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF163BB6).withOpacity(0.1),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Column(
-                        children: [
-                          Text(
-                            event['date']!.split(' ')[0],
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: Color(0xFF163BB6),
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          Text(
-                            event['date']!.split(' ')[1],
-                            style: const TextStyle(
-                              fontSize: 16,
-                              color: Color(0xFF163BB6),
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ],
-                      ),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF163BB6).withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(10),
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            event['title']!,
-                            style: const TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                            ),
+                    child: Column(
+                      children: [
+                        Text(
+                          event['date']!.split(' ')[0],
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: Color(0xFF163BB6),
+                            fontWeight: FontWeight.w600,
                           ),
-                          const SizedBox(height: 4),
-                          Row(
-                            children: [
-                              const Icon(
-                                Icons.access_time_rounded,
-                                size: 12,
+                        ),
+                        Text(
+                          event['date']!.split(' ')[1],
+                          style: const TextStyle(
+                            fontSize: 16,
+                            color: Color(0xFF163BB6),
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          event['title']!,
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Row(
+                          children: [
+                            const Icon(
+                              Icons.access_time_rounded,
+                              size: 12,
+                              color: Color(0xFF6B7280),
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              event['time']!,
+                              style: const TextStyle(
+                                fontSize: 12,
                                 color: Color(0xFF6B7280),
                               ),
-                              const SizedBox(width: 4),
-                              Text(
-                                event['time']!,
+                            ),
+                            const SizedBox(width: 12),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF10B981).withOpacity(0.1),
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                              child: Text(
+                                event['type']!,
                                 style: const TextStyle(
-                                  fontSize: 12,
-                                  color: Color(0xFF6B7280),
+                                  fontSize: 10,
+                                  color: Color(0xFF10B981),
+                                  fontWeight: FontWeight.w600,
                                 ),
                               ),
-                              const SizedBox(width: 12),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 2,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFF10B981).withOpacity(0.1),
-                                  borderRadius: BorderRadius.circular(4),
-                                ),
-                                child: Text(
-                                  event['type']!,
-                                  style: const TextStyle(
-                                    fontSize: 10,
-                                    color: Color(0xFF10B981),
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
-                    const Icon(
-                      Icons.arrow_forward_ios_rounded,
-                      size: 16,
-                      color: Color(0xFF9CA3AF),
-                    ),
-                  ],
-                ),
-              )),
+                  ),
+                  const Icon(
+                    Icons.arrow_forward_ios_rounded,
+                    size: 16,
+                    color: Color(0xFF9CA3AF),
+                  ),
+                ],
+              ),
+            ),
+          ),
         ],
       ),
     );
   }
-
 
   Widget _buildAssessmentScreen() {
     return Padding(
@@ -1075,9 +1183,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
             title: 'Tier 3',
             description: 'Advanced assessment for professionals',
             color: const Color(0xFF10B981),
-            onTap: () {
-              Navigator.pushNamed(context, '/assessment_tier3');
-            },
+            onTap: () => _showTier3ChoiceDialog(),
           ),
         ],
       ),
@@ -1103,10 +1209,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
               gradient: LinearGradient(
-                colors: [
-                  color.withOpacity(0.05),
-                  color.withOpacity(0.15),
-                ],
+                colors: [color.withOpacity(0.05), color.withOpacity(0.15)],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
@@ -1146,11 +1249,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                     ],
                   ),
                 ),
-                Icon(
-                  Icons.arrow_forward_ios_rounded,
-                  color: color,
-                  size: 20,
-                ),
+                Icon(Icons.arrow_forward_ios_rounded, color: color, size: 20),
               ],
             ),
           ),

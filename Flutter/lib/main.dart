@@ -32,27 +32,24 @@ class MyApp extends StatelessWidget {
             title: 'Career App',
             debugShowCheckedModeBanner: false,
 
-            // 🌗 LIGHT THEME
             theme: ThemeData(
               brightness: Brightness.light,
               useMaterial3: true,
-              scaffoldBackgroundColor: const Color(0xFFF8F9FD),
+              scaffoldBackgroundColor: const Color(0xFFF5F5F5),
               appBarTheme: const AppBarTheme(
-                backgroundColor: Color(0xFF163BB6),
+                backgroundColor: Color(0xFFFFFFFF),
                 elevation: 0,
               ),
             ),
-
-            // 🌑 DARK THEME
-            darkTheme: ThemeData(
-              brightness: Brightness.dark,
-              useMaterial3: true,
-              scaffoldBackgroundColor: const Color(0xFF121212),
-              appBarTheme: const AppBarTheme(
-                backgroundColor: Color(0xFF1E1E1E),
-                elevation: 0,
-              ),
-            ),
+            // darkTheme: ThemeData(
+            //   brightness: Brightness.dark,
+            //   useMaterial3: true,
+            //   scaffoldBackgroundColor: const Color(0xFF121212),
+            //   appBarTheme: const AppBarTheme(
+            //     backgroundColor: Color(0xFF1E1E1E),
+            //     elevation: 0,
+            //   ),
+            // ),
 
             // 🎨 Dynamic Theme Mode from Provider
             themeMode: settings.themeMode,
