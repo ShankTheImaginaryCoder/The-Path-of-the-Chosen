@@ -1,6 +1,8 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:provider/provider.dart';
+import 'package:career_app/providers/backend_provider.dart';
 
 class SignUpScreen extends StatefulWidget {
   const SignUpScreen({super.key});
@@ -66,6 +68,17 @@ class _SignUpScreenState extends State<SignUpScreen> with SingleTickerProviderSt
 
       await credential.user!.updateDisplayName(_nameController.text.trim());
       await credential.user!.reload();
+
+      // Create user profile on backend
+      if (mounted) {
+        final backendProvider = Provider.of<BackendProvider>(context, listen: false);
+        await backendProvider.createUserProfile();
+        
+        // Update profile with name and education
+        await backendProvider.updateUserProfile(
+          name: _nameController.text.trim(),
+        );
+      }
 
       if (mounted) {
         Navigator.pushReplacementNamed(context, '/home');

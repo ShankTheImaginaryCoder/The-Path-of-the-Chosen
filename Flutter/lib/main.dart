@@ -4,6 +4,7 @@ import 'package:career_app/screens/signup_screen.dart';
 import 'package:career_app/screens/wrapper_screen.dart';
 import 'package:career_app/screens/profile_screen.dart';
 import 'package:career_app/providers/app_settings_provider.dart';
+import 'package:career_app/providers/backend_provider.dart';
 import 'screens/splash_screen.dart';
 
 import 'package:firebase_core/firebase_core.dart';
@@ -25,7 +26,10 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MultiProvider(
-      providers: [ChangeNotifierProvider(create: (_) => AppSettingsProvider())],
+      providers: [
+        ChangeNotifierProvider(create: (_) => AppSettingsProvider()),
+        ChangeNotifierProvider(create: (_) => BackendProvider()),
+      ],
       child: Consumer<AppSettingsProvider>(
         builder: (context, settings, child) {
           return MaterialApp(

@@ -1,6 +1,8 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:provider/provider.dart';
+import 'package:career_app/providers/backend_provider.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -51,6 +53,12 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
         email: _emailController.text.trim(),
         password: _passwordController.text.trim(),
       );
+
+      // Create user profile on backend
+      if (mounted) {
+        final backendProvider = Provider.of<BackendProvider>(context, listen: false);
+        await backendProvider.createUserProfile();
+      }
 
       if (mounted) {
         Navigator.pushReplacementNamed(context, '/home');
