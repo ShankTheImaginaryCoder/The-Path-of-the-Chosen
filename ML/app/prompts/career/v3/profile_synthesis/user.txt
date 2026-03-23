@@ -1,0 +1,5 @@
+Synthesize a detailed profile for the following student based on their data and answers (provided as JSON):
+
+{student_data_json}
+
+Provide a comprehensive narrative analysis.

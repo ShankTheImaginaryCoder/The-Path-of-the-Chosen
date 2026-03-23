@@ -15,18 +15,11 @@ def render_prompt(template: str, context: Dict[str, Any]) -> str:
     Returns:
         Rendered prompt string
     """
-    # Prepare context with defaults for optional fields
-    format_context = {
-        "skills": format_value(context.get("skills", [])),
-        "education": context.get("education", "Not specified"),
-        "interests": format_value(context.get("interests", [])),
-        "experience": context.get("experience", "Not specified"),
-    }
+    format_context = {}
     
-    # Add any other keys from context that aren't already in format_context
+    # Add all keys from context
     for key, value in context.items():
-        if key not in format_context:
-            format_context[key] = format_value(value)
+        format_context[key] = format_value(value)
     
     # Safe string replacement - replace {key} with value
     result = template
