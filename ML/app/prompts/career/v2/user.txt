@@ -1,0 +1,32 @@
+Analyze the following detailed student profile (Tier 2 Input) provided as JSON. Act as the final LLM reasoning step of the ML pipeline to generate deep-dive career recommendations.
+
+Student Data:
+{student_data_json}
+
+Based on this profile, return exactly this JSON structure. Provide 3-5 recommendations:
+```json
+{
+  "user_id": "extracted from input if available, else null",
+  "timestamp": "ISO-8601 string",
+  "analysis_summary": "Overall summary of the student's profile and matched clusters",
+  "recommendations": [
+    {
+      "career_title": "string",
+      "description": "string - detailed description of the role",
+      "match_reasoning": "string - why this is a good fit",
+      "cluster_insights": "string - simulated ML cluster insights",
+      "opportunity_score": 92,
+      "career_path_progression": ["Entry Level", "Mid Level", "Senior Level"],
+      "skill_gap_analysis": {
+        "existing_strengths": ["...", "..."],
+        "skills_to_acquire": ["...", "..."]
+      }
+    }
+  ]
+}
+```
+
+IMPORTANT:
+- Respond with ONLY valid JSON
+- No explanations, no markdown outside the JSON
+- `opportunity_score` must be a NUMBER between 0 and 100
