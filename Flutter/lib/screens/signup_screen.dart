@@ -1,6 +1,9 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:provider/provider.dart';
+import 'package:career_app/providers/backend_provider.dart';
+import 'package:career_app/services/session_manager.dart';
 
 class SignUpScreen extends StatefulWidget {
   const SignUpScreen({super.key});
@@ -57,7 +60,6 @@ class _SignUpScreenState extends State<SignUpScreen> with SingleTickerProviderSt
     if (!_formKey.currentState!.validate()) return;
 
     setState(() => _isLoading = true);
-
     try {
       final credential = await FirebaseAuth.instance.createUserWithEmailAndPassword(
         email: _emailController.text.trim(),
@@ -66,6 +68,36 @@ class _SignUpScreenState extends State<SignUpScreen> with SingleTickerProviderSt
 
       await credential.user!.updateDisplayName(_nameController.text.trim());
       await credential.user!.reload();
+
+      // Save session locally (userId, email, token)
+      final user = credential.user;
+      final token = await user?.getIdToken();
+      if (user != null) {
+        await SessionManager.saveSession(
+          userId: user.uid,
+          email: user.email ?? '',
+          token: token,
+        );
+      }
+
+      // Create user profile on backend (with timeout)
+      if (mounted) {
+        final backendProvider = Provider.of<BackendProvider>(context, listen: false);
+        try {
+          await backendProvider.createUserProfile().timeout(const Duration(seconds: 10));
+        } catch (e) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text('Backend error: ${e.toString()}'),
+                backgroundColor: Colors.red,
+                behavior: SnackBarBehavior.floating,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              ),
+            );
+          }
+        }
+      }
 
       if (mounted) {
         Navigator.pushReplacementNamed(context, '/home');

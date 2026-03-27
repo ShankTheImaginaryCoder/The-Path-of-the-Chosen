@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'settings_screen.dart';
+import 'package:career_app/screens/settings_screen.dart';
 
 class _AppLifecycleObserver extends WidgetsBindingObserver {
   final Function() onResumed;
@@ -102,7 +102,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
 
     // Auto-scroll quotes
     Future.delayed(const Duration(seconds: 3), _autoScrollQuotes);
-    
+
     _lifecycleObserver = _AppLifecycleObserver(
       onResumed: _refreshUserData,
     );
@@ -111,17 +111,18 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
 
   void _autoScrollQuotes() {
     if (!mounted) return;
-    
+
     setState(() {
-      _currentQuotePage = (_currentQuotePage + 1) % _motivationalQuotes.length;
+      _currentQuotePage =
+          (_currentQuotePage + 1) % _motivationalQuotes.length;
     });
-    
+
     _pageController.animateToPage(
       _currentQuotePage,
       duration: const Duration(milliseconds: 500),
       curve: Curves.easeInOut,
     );
-    
+
     Future.delayed(const Duration(seconds: 5), _autoScrollQuotes);
   }
 
@@ -133,7 +134,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     WidgetsBinding.instance.removeObserver(_lifecycleObserver);
     super.dispose();
   }
-  
+
   void _refreshUserData() {
     if (mounted) {
       setState(() {
@@ -226,7 +227,8 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                 onPressed: () {
                   _showNotificationsBottomSheet();
                 },
-                icon: const Icon(Icons.notifications_rounded, color: Colors.white),
+                icon: const Icon(Icons.notifications_rounded,
+                    color: Colors.white),
               ),
             ),
             Positioned(
@@ -535,7 +537,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
           ],
         );
       case 3:
-        return const SettingsScreen();
+        return SettingsScreen();
       case 0:
       default:
         return SingleChildScrollView(
@@ -546,22 +548,22 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
               children: [
                 _buildQuoteCarousel(),
                 const SizedBox(height: 20),
-                
+
                 // Quick Actions Section
                 _buildQuickActions(),
                 const SizedBox(height: 20),
-                
+
                 _buildStatsCard(),
                 const SizedBox(height: 20),
-                
+
                 // Career Recommendations
                 _buildRecommendationsSection(),
                 const SizedBox(height: 20),
-                
+
                 // Recent Activity Timeline
                 _buildRecentActivity(),
                 const SizedBox(height: 20),
-                
+
                 // Upcoming Events
                 _buildUpcomingEvents(),
               ],
@@ -828,47 +830,50 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
             ],
           ),
           const SizedBox(height: 16),
-          ..._recentActivities.map((activity) => Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: (activity['color'] as Color).withOpacity(0.1),
-                        shape: BoxShape.circle,
+          ..._recentActivities
+              .map(
+                (activity) => Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: (activity['color'] as Color).withOpacity(0.1),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          activity['icon'] as IconData,
+                          color: activity['color'] as Color,
+                          size: 16,
+                        ),
                       ),
-                      child: Icon(
-                        activity['icon'] as IconData,
-                        color: activity['color'] as Color,
-                        size: 16,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            activity['title'] as String,
-                            style: const TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              activity['title'] as String,
+                              style: const TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
-                          ),
-                          Text(
-                            activity['time'] as String,
-                            style: const TextStyle(
-                              fontSize: 11,
-                              color: Color(0xFF6B7280),
+                            Text(
+                              activity['time'] as String,
+                              style: const TextStyle(
+                                fontSize: 11,
+                                color: Color(0xFF6B7280),
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              )),
+              ),
         ],
       ),
     );
@@ -928,110 +933,113 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
             ],
           ),
           const SizedBox(height: 16),
-          ..._upcomingEvents.map((event) => Container(
-                margin: const EdgeInsets.only(bottom: 12),
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF8F9FD),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: const Color(0xFF163BB6).withOpacity(0.1),
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF163BB6).withOpacity(0.1),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Column(
-                        children: [
-                          Text(
-                            event['date']!.split(' ')[0],
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: Color(0xFF163BB6),
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          Text(
-                            event['date']!.split(' ')[1],
-                            style: const TextStyle(
-                              fontSize: 16,
-                              color: Color(0xFF163BB6),
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ],
-                      ),
+          ..._upcomingEvents
+              .map(
+                (event) => Container(
+                  margin: const EdgeInsets.only(bottom: 12),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF8F9FD),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: const Color(0xFF163BB6).withOpacity(0.1),
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            event['title']!,
-                            style: const TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Row(
-                            children: [
-                              const Icon(
-                                Icons.access_time_rounded,
-                                size: 12,
-                                color: Color(0xFF6B7280),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF163BB6).withOpacity(0.1),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Column(
+                          children: [
+                            Text(
+                              event['date']!.split(' ')[0],
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: Color(0xFF163BB6),
+                                fontWeight: FontWeight.w600,
                               ),
-                              const SizedBox(width: 4),
-                              Text(
-                                event['time']!,
-                                style: const TextStyle(
-                                  fontSize: 12,
+                            ),
+                            Text(
+                              event['date']!.split(' ')[1],
+                              style: const TextStyle(
+                                fontSize: 16,
+                                color: Color(0xFF163BB6),
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              event['title']!,
+                              style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Row(
+                              children: [
+                                const Icon(
+                                  Icons.access_time_rounded,
+                                  size: 12,
                                   color: Color(0xFF6B7280),
                                 ),
-                              ),
-                              const SizedBox(width: 12),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 2,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFF10B981).withOpacity(0.1),
-                                  borderRadius: BorderRadius.circular(4),
-                                ),
-                                child: Text(
-                                  event['type']!,
+                                const SizedBox(width: 4),
+                                Text(
+                                  event['time']!,
                                   style: const TextStyle(
-                                    fontSize: 10,
-                                    color: Color(0xFF10B981),
-                                    fontWeight: FontWeight.w600,
+                                    fontSize: 12,
+                                    color: Color(0xFF6B7280),
                                   ),
                                 ),
-                              ),
-                            ],
-                          ),
-                        ],
+                                const SizedBox(width: 12),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFF10B981)
+                                        .withOpacity(0.1),
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                  child: Text(
+                                    event['type']!,
+                                    style: const TextStyle(
+                                      fontSize: 10,
+                                      color: Color(0xFF10B981),
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                    const Icon(
-                      Icons.arrow_forward_ios_rounded,
-                      size: 16,
-                      color: Color(0xFF9CA3AF),
-                    ),
-                  ],
+                      const Icon(
+                        Icons.arrow_forward_ios_rounded,
+                        size: 16,
+                        color: Color(0xFF9CA3AF),
+                      ),
+                    ],
+                  ),
                 ),
-              )),
+              ),
         ],
       ),
     );
   }
-
 
   Widget _buildAssessmentScreen() {
     return Padding(
@@ -1050,7 +1058,6 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 40),
-
           _buildAssessmentTier(
             title: 'Tier 1',
             description: 'Basic assessment for beginners',
@@ -1060,7 +1067,6 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
             },
           ),
           const SizedBox(height: 20),
-
           _buildAssessmentTier(
             title: 'Tier 2',
             description: 'Intermediate assessment for career growth',
@@ -1070,7 +1076,6 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
             },
           ),
           const SizedBox(height: 20),
-
           _buildAssessmentTier(
             title: 'Tier 3',
             description: 'Advanced assessment for professionals',
@@ -1203,7 +1208,6 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
               ],
             ),
             const SizedBox(height: 24),
-
             Row(
               children: [
                 Expanded(
@@ -1342,7 +1346,6 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
           ],
         ),
         const SizedBox(height: 16),
-
         SizedBox(
           height: 240,
           child: ListView(
