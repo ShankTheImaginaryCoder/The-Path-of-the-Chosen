@@ -95,14 +95,20 @@ class RecommendV3Service:
             return []
             
         try:
-            # Using integrated inference for query
-            # The python SDK Index.query supports passing 'inputs' for serverless indexes with integrated inference
-            # Note: The 'inputs' parameter is used when the index is configured with an embedding model.
+            # First, generate the embedding using inference API
+            emb = self.pc.inference.embed(
+                model="multilingual-e5-large",
+                inputs=[student_profile],
+                parameters={"input_type": "query", "truncate": "END"}
+            )
+            # The structure of embedding response might be a list or an object depending on the SDK version
+            vec = emb[0]['values'] if isinstance(emb, list) else emb.data[0].values
+            
             response = self.index.query(
                 namespace=self.settings.PINECONE_NAMESPACE,
+                vector=vec,
                 top_k=10,
-                include_metadata=True,
-                inputs={"text": student_profile}
+                include_metadata=True
             )
             
             matches = []

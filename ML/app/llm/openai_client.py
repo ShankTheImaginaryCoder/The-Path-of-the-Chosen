@@ -19,9 +19,12 @@ def extract_json_from_text(text: str) -> str:
     # Remove reasoning blocks common in models like DeepSeek-R1 or Phi-4 reasoning
     text = re.sub(r'<think>.*?</think>', '', text, flags=re.DOTALL).strip()
     
+    # Clean invalid escapes like C:\path -> C:\\path (only escape backslashes not followed by valid JSON escape character)
+    text = re.sub(r'\\(?![/u"\\bfnrt])', r'\\\\', text)
+    
     # Try 1: Direct parsing
     try:
-        json.loads(text)
+        json.loads(text, strict=False)
         return text
     except json.JSONDecodeError:
         pass
@@ -31,7 +34,7 @@ def extract_json_from_text(text: str) -> str:
     if json_match:
         potential_json = json_match.group(1).strip()
         try:
-            json.loads(potential_json)
+            json.loads(potential_json, strict=False)
             return potential_json
         except json.JSONDecodeError:
             pass
@@ -42,7 +45,7 @@ def extract_json_from_text(text: str) -> str:
     if first_brace != -1 and last_brace != -1 and last_brace > first_brace:
         potential_json = text[first_brace:last_brace+1]
         try:
-            json.loads(potential_json)
+            json.loads(potential_json, strict=False)
             return potential_json
         except json.JSONDecodeError:
             pass
@@ -52,7 +55,7 @@ def extract_json_from_text(text: str) -> str:
     if first_bracket != -1 and last_bracket != -1 and last_bracket > first_bracket:
         potential_json = text[first_bracket:last_bracket+1]
         try:
-            json.loads(potential_json)
+            json.loads(potential_json, strict=False)
             return potential_json
         except json.JSONDecodeError:
             pass
@@ -84,6 +87,11 @@ class OpenAIClient(LLMClient):
             rendered_user_prompt = render_prompt(user, input_data)
             logger.info(f"Calling OpenAI ({self.model}) with rendered prompt length: {len(rendered_user_prompt)}")
             
+            # Ensure system prompt explicitly requests valid JSON
+            system = system.strip()
+            if "json" not in system.lower():
+                system += "\n\nIMPORTANT: You must respond ONLY with a valid JSON object. Do not include markdown formatting or any other text before/after the JSON."
+            
             response = await self.client.chat.completions.create(
                 model=self.model,
                 messages=[
@@ -103,7 +111,7 @@ class OpenAIClient(LLMClient):
             
             try:
                 extracted_json = extract_json_from_text(raw_response)
-                parsed_response = json.loads(extracted_json)
+                parsed_response = json.loads(extracted_json, strict=False)
             except json.JSONDecodeError as je:
                 logger.error(f"JSON parse error: {str(je)}")
                 raise LLMError(f"OpenAI response is not valid JSON: {str(je)}")
