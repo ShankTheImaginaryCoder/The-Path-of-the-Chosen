@@ -19,9 +19,9 @@ def retry(
         backoff: Backoff multiplier for delay
         exceptions: Tuple of exceptions to catch and retry on
     """
-    def decorator(func: Callable[..., Awaitable[T]]) -> Callable[..., Awaitable[T]]:
+    def decorator(func):
         @wraps(func)
-        async def wrapper(*args: Any, **kwargs: Any) -> T:
+        async def wrapper(*args: Any, **kwargs: Any):
             current_delay = delay
             last_exception = None
             

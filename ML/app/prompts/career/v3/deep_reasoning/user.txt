@@ -1,0 +1,9 @@
+STUDENT PROFILE:
+{student_profile}
+
+PINE CONE SEARCH RESULTS (TOP K MATCHES):
+{pinecone_matches}
+
+Perform a deep analysis of each career candidate against the student profile.
+Identify the top 3-5 most viable careers and provide a detailed gap analysis and roadmap for each.
+Include a confidence score (0-100) for each recommendation.
