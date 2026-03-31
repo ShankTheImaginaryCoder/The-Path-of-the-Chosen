@@ -1,0 +1,115 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "title": "Career Recommendation Output v2 (Tiered)",
+  "description": "Strict tiered output schema for ML career recommendations",
+  "additionalProperties": false,
+  "properties": {
+    "user_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "timestamp": {
+      "type": "string"
+    },
+    "grade_level": {
+      "type": "string",
+      "enum": ["MIDDLE_SCHOOL", "HIGH_SCHOOL", "UNDERGRAD"]
+    },
+    "common_insights": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "personality_summary": { "type": "string" },
+        "red_flags": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "disclaimer": { "type": "string" }
+      },
+      "required": ["personality_summary", "red_flags", "disclaimer"]
+    },
+    "middle_school_recommendations": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "career_paths": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "career": { "type": "string" },
+                  "match_score": { "type": "number", "minimum": 0, "maximum": 100 },
+                  "reasoning": { "type": "string" }
+                },
+                "required": ["career", "match_score", "reasoning"]
+              }
+            },
+            "next_steps": { "type": "array", "items": { "type": "string" } },
+            "resources": { "type": "array", "items": { "type": "string" } }
+          },
+          "required": ["career_paths"]
+        }
+      ]
+    },
+    "high_school_recommendations": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "career_paths": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "career": { "type": "string" },
+                  "match_score": { "type": "number", "minimum": 0, "maximum": 100 },
+                  "reasoning": { "type": "string" }
+                },
+                "required": ["career", "match_score", "reasoning"]
+              }
+            },
+            "next_steps": { "type": "array", "items": { "type": "string" } },
+            "resources": { "type": "array", "items": { "type": "string" } }
+          },
+          "required": ["career_paths"]
+        }
+      ]
+    },
+    "undergrad_recommendations": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "career_paths": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "career": { "type": "string" },
+                  "match_score": { "type": "number", "minimum": 0, "maximum": 100 },
+                  "reasoning": { "type": "string" }
+                },
+                "required": ["career", "match_score", "reasoning"]
+              }
+            },
+            "next_steps": { "type": "array", "items": { "type": "string" } },
+            "resources": { "type": "array", "items": { "type": "string" } }
+          },
+          "required": ["career_paths"]
+        }
+      ]
+    }
+  },
+  "required": ["user_id", "timestamp", "grade_level", "common_insights"]
+}

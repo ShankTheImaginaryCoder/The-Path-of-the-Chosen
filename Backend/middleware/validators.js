@@ -26,31 +26,6 @@ const validateProfile = [
   handleValidationErrors
 ];
 
-// Recommendation POST input
-const validateRecommendation = [
-  body('skills')
-    .optional()
-    .isArray().withMessage('skills must be an array'),
-  body('skills.*')
-    .optional()
-    .isString().withMessage('each skill must be a string'),
-  body('interests')
-    .optional()
-    .isArray().withMessage('interests must be an array'),
-  body('interests.*')
-    .optional()
-    .isString().withMessage('each interest must be a string'),
-  body('education')
-    .optional()
-    .isString().withMessage('education must be a string'),
-  body('preferences')
-    .optional()
-    .isArray().withMessage('preferences must be an array'),
-  body('preferences.*')
-    .optional()
-    .isString().withMessage('each preference must be a string'),
-  handleValidationErrors
-];
 
 // ID parameter
 const validateId = [
@@ -63,7 +38,6 @@ const validateId = [
 
 module.exports = {
   validateProfile,
-  validateRecommendation,
   validateId,
   handleValidationErrors
 };

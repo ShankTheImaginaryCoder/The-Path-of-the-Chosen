@@ -7,8 +7,10 @@ const { recommend, generateRecommendation } = require('../controllers/recommenda
 const { createProfile, getProfile, updateProfile } = require('../controllers/profileController');
 const { getInsights } = require('../controllers/insightsController');
 const { recLimiter } = require('../middleware/rateLimiter');
-const { validateProfile, validateRecommendation, validateId } = require('../middleware/validators');
+const { validateProfile, validateId } = require('../middleware/validators');
+const { validateMLInputSchema } = require('../middleware/schemaValidator');
 const authRoutes = require('./authRoutes');
+const assessmentRoutes = require('./assessmentRoutes');
 
 const router = express.Router();
 
@@ -16,6 +18,12 @@ const router = express.Router();
 // Auth Routes
 // ========================
 router.use('/auth', authRoutes);
+
+// ========================
+// Assessment Routes (NEW - Tiered ML Pipeline)
+// ========================
+// Handles tier 1/2/3 submissions and retrieving recommendations
+router.use('/assessments', assessmentRoutes);
 
 // ========================
 // User Routes (legacy — kept for backward compatibility)
@@ -51,10 +59,10 @@ router.post(
 router.get('/preferences', verifyToken, getPreferences);
 
 // ========================
-// Recommendations
+// Recommendations (Legacy)
 // ========================
 // New POST endpoint — accepts body input
-router.post('/recommend', verifyToken, recLimiter, validateRecommendation, recommend);
+router.post('/recommend', verifyToken, recLimiter, validateMLInputSchema, recommend);
 
 // Legacy GET endpoint — used by Flutter frontend (uses stored preferences)
 router.get('/recommendations', verifyToken, recLimiter, generateRecommendation);
