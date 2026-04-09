@@ -1,6 +1,4 @@
 const Joi = require('joi');
-const fs = require('fs');
-const path = require('path');
 const logger = require('../utils/logger');
 const { ERROR_CODES } = require('../constants/errorCodes');
 
@@ -8,56 +6,20 @@ const { ERROR_CODES } = require('../constants/errorCodes');
 // Configuration
 // ========================
 
-const ML_BASE_URL = process.env.ML_BASE_URL || 'http://localhost:8000';
-const ML_TIMEOUT_MS = process.env.ML_TIMEOUT_MS ? parseInt(process.env.ML_TIMEOUT_MS) : 10000;
+const ML_BASE_URL = process.env.ML_BASE_URL || 'https://the-path-of-the-chosen.vercel.app';
+const ML_TIMEOUT_MS = process.env.ML_TIMEOUT_MS ? parseInt(process.env.ML_TIMEOUT_MS) : 30000;
 const ML_MAX_RETRIES = parseInt(process.env.ML_MAX_RETRIES || '2');
-const ML_RETRY_DELAY_MS = 500; // Exponential backoff: 500ms, 1000ms, 1500ms
+const ML_RETRY_DELAY_MS = 500;
 
 // ========================
-// Load & Parse ML Output Schema
+// Per-Tier ML Endpoint Mapping
 // ========================
 
-let mlOutputSchemaPath;
-try {
-  mlOutputSchemaPath = path.join(__dirname, '../../ML/app/schemas/output/v2.json');
-  const mlOutputSchemaJson = JSON.parse(fs.readFileSync(mlOutputSchemaPath, 'utf-8'));
-  logger.info('ML output schema loaded', { path: mlOutputSchemaPath });
-} catch (err) {
-  logger.warn('Failed to load ML output schema JSON', { error: err.message });
-  // We'll have a fallback Joi schema defined below
-}
-
-// ========================
-// ML Output Validation Schemas (Joi)
-// ========================
-
-const careerPathSchema = Joi.object({
-  career: Joi.string().required(),
-  match_score: Joi.number().min(0).max(100).required(),
-  reasoning: Joi.string().required()
-}).unknown(false);
-
-const recommendationBlockSchema = Joi.object({
-  career_paths: Joi.array().items(careerPathSchema).required(),
-  next_steps: Joi.array().items(Joi.string()).optional().default([]),
-  resources: Joi.array().items(Joi.string()).optional().default([])
-}).unknown(false);
-
-const commonInsightsSchema = Joi.object({
-  personality_summary: Joi.string().required(),
-  red_flags: Joi.array().items(Joi.string()).required(),
-  disclaimer: Joi.string().required()
-}).unknown(false);
-
-const mlOutputSchema = Joi.object({
-  user_id: Joi.string().required(),
-  timestamp: Joi.string().required(),
-  grade_level: Joi.string().valid('MIDDLE_SCHOOL', 'HIGH_SCHOOL', 'UNDERGRAD').required(),
-  common_insights: commonInsightsSchema.required(),
-  middle_school_recommendations: recommendationBlockSchema.allow(null).optional().default(null),
-  high_school_recommendations: recommendationBlockSchema.allow(null).optional().default(null),
-  undergrad_recommendations: recommendationBlockSchema.allow(null).optional().default(null)
-}).unknown(false);
+const TIER_ENDPOINTS = {
+  1: '/api/v1/recommend',
+  2: '/api/v2/recommend',
+  3: '/api/v3/recommend'
+};
 
 // ========================
 // Custom Error Classes
@@ -92,13 +54,104 @@ class MLValidationError extends Error {
   }
 }
 
+// ================================================================
+// OUTPUT VALIDATION SCHEMAS — Tier-specific Joi definitions
+// Built from the user's exact V1, V2, V3 example outputs
+// ================================================================
+
+// --- Shared sub-schemas ---
+
+const commonInsightsSchema = Joi.object({
+  personality_summary: Joi.string().required(),
+  red_flags: Joi.array().items(Joi.string()).required(),
+  disclaimer: Joi.string().required()
+}).unknown(false);
+
+const examSuggestionSchema = Joi.object({
+  exam_name: Joi.string().required(),
+  confidence_score: Joi.number().min(0).max(100).required(),
+  note: Joi.string().required()
+}).unknown(false);
+
+// --- V1 recommendation blocks ---
+
+const v1RecommendationBlock = Joi.object({
+  pathway_suggestions: Joi.array().items(Joi.string()).required(),
+  exam_suggestions: Joi.array().items(examSuggestionSchema).required(),
+  recommended_careers: Joi.array().items(Joi.string()).required(),
+  rationale: Joi.string().required()
+}).unknown(false);
+
+// V1 inner response (inside { status, response } wrapper)
+const v1InnerSchema = Joi.object({
+  user_id: Joi.string().required(),
+  timestamp: Joi.string().required(),
+  grade_level: Joi.string().valid('MIDDLE_SCHOOL', 'HIGH_SCHOOL', 'UNDERGRAD').required(),
+  common_insights: commonInsightsSchema.required(),
+  middle_school_recommendations: v1RecommendationBlock.allow(null).default(null),
+  high_school_recommendations: v1RecommendationBlock.allow(null).default(null),
+  undergrad_recommendations: v1RecommendationBlock.allow(null).default(null)
+}).unknown(false);
+
+// V1 top-level wrapper
+const v1OutputSchema = Joi.object({
+  status: Joi.string().valid('success').required(),
+  response: v1InnerSchema.required()
+}).unknown(false);
+
+// --- V2 / V3 recommendation blocks ---
+
+const streamSuggestionSchema = Joi.object({
+  stream: Joi.string().required(),
+  favorability_percentage: Joi.number().min(0).max(100).required()
+}).unknown(false);
+
+const careerCardSchema = Joi.object({
+  title: Joi.string().required(),
+  salary_estimate: Joi.string().required(),
+  description: Joi.string().required(),
+  skills_alignment: Joi.string().required(),
+  family_compatibility_score: Joi.number().min(0).max(100).required()
+}).unknown(false);
+
+const v2MiddleSchoolBlock = Joi.object({
+  stream_suggestions: Joi.array().items(streamSuggestionSchema).required(),
+  career_cards: Joi.array().items(careerCardSchema).required(),
+  rationale: Joi.string().required()
+}).unknown(false);
+
+const v2HighSchoolBlock = Joi.object({
+  pathway_suggestions: Joi.array().items(Joi.string()).required(),
+  exam_suggestions: Joi.array().items(examSuggestionSchema).required(),
+  recommended_careers: Joi.array().items(Joi.string()).required(),
+  rationale: Joi.string().required()
+}).unknown(false);
+
+const v2UndergradBlock = Joi.object({
+  domain_focus: Joi.string().required(),
+  recommended_careers: Joi.array().items(Joi.string()).required(),
+  skills_needed: Joi.array().items(Joi.string()).required(),
+  pathway_next_step: Joi.string().required(),
+  rationale: Joi.string().required()
+}).unknown(false);
+
+// V2/V3 are flat objects (no wrapper)
+const v2v3OutputSchema = Joi.object({
+  user_id: Joi.string().required(),
+  timestamp: Joi.string().required(),
+  grade_level: Joi.string().valid('MIDDLE_SCHOOL', 'HIGH_SCHOOL', 'UNDERGRAD').required(),
+  common_insights: commonInsightsSchema.required(),
+  middle_school_recommendations: v2MiddleSchoolBlock.allow(null).default(null),
+  high_school_recommendations: v2HighSchoolBlock.allow(null).default(null),
+  undergrad_recommendations: v2UndergradBlock.allow(null).default(null)
+}).unknown(false);
+
 // ========================
-// Build strict ML payload — only approved fields
+// Build strict ML payload
 // ========================
 
 /**
  * Build the exact payload the ML model expects.
- * Does NOT pass through arbitrary frontend fields.
  *
  * @param {string} uid
  * @param {string} gradeLevel
@@ -134,30 +187,48 @@ function buildMLPayload(uid, gradeLevel, currentTier, composedData) {
 }
 
 // ========================
-// Validate ML response
+// Validate ML OUTPUT (tier-specific)
 // ========================
 
 /**
- * Validate the ML model's response against the strict output schema.
- * 
- * CRITICAL: This ensures the ML response is safe and properly structured
- * before we send it to the frontend.
+ * Validate the ML model's response against the correct tier-specific output schema.
  *
+ * - Tier 1 (V1): ML returns { status: "success", response: { ... } }
+ *     → Validates wrapper + inner, returns the INNER response object
+ * - Tier 2 (V2) / Tier 3 (V3): ML returns flat { user_id, ... }
+ *     → Validates directly, returns as-is
+ *
+ * Also verifies the correct grade-level recommendation block is populated.
+ *
+ * @param {number} tierNumber — 1, 2, or 3
  * @param {object} response — parsed JSON from ML
  * @param {string} expectedGradeLevel
- * @returns {{ value: object }} validated and stripped response
+ * @returns {object} validated, UNWRAPPED response data
  * @throws {MLValidationError} if validation fails
  */
-function validateMLResponse(response, expectedGradeLevel) {
+function validateMLOutput(tierNumber, response, expectedGradeLevel) {
   if (!response || typeof response !== 'object') {
-    logger.error('ML response is not an object', { 
+    logger.error('ML response is not an object', {
       responseType: typeof response,
       response: String(response).substring(0, 200)
     });
     throw new MLValidationError('ML service returned invalid response type');
   }
 
-  const { error, value } = mlOutputSchema.validate(response, {
+  let schema;
+  let dataToValidate;
+
+  if (tierNumber === 1) {
+    // V1: Validate the wrapper { status, response }
+    schema = v1OutputSchema;
+    dataToValidate = response;
+  } else {
+    // V2/V3: Validate flat object directly
+    schema = v2v3OutputSchema;
+    dataToValidate = response;
+  }
+
+  const { error, value } = schema.validate(dataToValidate, {
     abortEarly: false,
     stripUnknown: true
   });
@@ -168,18 +239,22 @@ function validateMLResponse(response, expectedGradeLevel) {
       message: d.message,
       type: d.type
     }));
-    
-    logger.error('ML response validation failed', { 
+
+    logger.error('ML output validation failed', {
+      tier: tierNumber,
       grade_level: expectedGradeLevel,
       errorCount: validationErrors.length,
-      errors: validationErrors.slice(0, 3) // Log first 3 errors
+      errors: validationErrors.slice(0, 5)
     });
-    
+
     throw new MLValidationError(
-      'ML response does not match expected schema',
+      `ML V${tierNumber} response does not match expected output schema`,
       validationErrors
     );
   }
+
+  // Extract the inner data — for V1 unwrap from { status, response }
+  const innerData = tierNumber === 1 ? value.response : value;
 
   // Verify only the correct recommendation block is populated
   const gradeMap = {
@@ -189,25 +264,27 @@ function validateMLResponse(response, expectedGradeLevel) {
   };
 
   const expectedKey = gradeMap[expectedGradeLevel];
-  if (!value[expectedKey]) {
+  if (expectedKey && !innerData[expectedKey]) {
     logger.error('ML response missing expected recommendation block', {
+      tier: tierNumber,
       expected: expectedKey,
       grade_level: expectedGradeLevel,
-      provided_blocks: Object.keys(value).filter(k => 
-        k.includes('recommendations') && value[k] !== null
+      provided_blocks: Object.keys(innerData).filter(k =>
+        k.includes('recommendations') && innerData[k] !== null
       )
     });
     throw new MLValidationError(
-      `ML response missing ${expectedKey} for grade_level ${expectedGradeLevel}`
+      `ML V${tierNumber} response missing ${expectedKey} for grade_level ${expectedGradeLevel}`
     );
   }
 
-  logger.info('ML response validated successfully', {
-    uid: value.user_id,
+  logger.info('ML output validated successfully', {
+    tier: tierNumber,
+    uid: innerData.user_id,
     grade_level: expectedGradeLevel
   });
 
-  return value;
+  return innerData;
 }
 
 // ========================
@@ -215,30 +292,33 @@ function validateMLResponse(response, expectedGradeLevel) {
 // ========================
 
 /**
- * Make an HTTP POST to the ML service with timeout and retry logic.
- * Implements exponential backoff for transient failures (timeouts, network errors).
- * Does NOT retry on client errors (4xx) or validation errors.
+ * Make an HTTP POST to the correct versioned ML endpoint with timeout and retry logic.
  *
- * @param {object} payload — the strict ML-ready payload
+ * @param {object} payload — the ML-ready payload
  * @param {string} uid — user ID for logging
+ * @param {number} tierNumber — 1, 2, or 3 (determines which endpoint to call)
  * @returns {object} parsed JSON response from ML
- * @throws {MLTimeoutError|MLServiceError|MLValidationError}
+ * @throws {MLTimeoutError|MLServiceError}
  */
-async function callML(payload, uid = payload.user_id) {
-  const endpoint = `${ML_BASE_URL}/api/v3/recommend`;
+async function callML(payload, uid = payload.user_id, tierNumber = 1) {
+  const tierPath = TIER_ENDPOINTS[tierNumber];
+  if (!tierPath) {
+    throw new MLServiceError(`Invalid tier number: ${tierNumber}`);
+  }
+
+  const endpoint = `${ML_BASE_URL}${tierPath}`;
   let lastError = null;
 
   logger.info('ML service call starting', {
     uid,
     endpoint,
-    tier: payload.current_tier_completed,
+    tier: tierNumber,
     attempt: 'init'
   });
 
   for (let attempt = 1; attempt <= ML_MAX_RETRIES + 1; attempt++) {
     try {
       if (attempt > 1) {
-        // Exponential backoff: 500ms, 1000ms, 1500ms, etc.
         const backoffMs = ML_RETRY_DELAY_MS * (attempt - 1);
         logger.info('ML service retrying', {
           uid,
@@ -249,7 +329,6 @@ async function callML(payload, uid = payload.user_id) {
         await new Promise(resolve => setTimeout(resolve, backoffMs));
       }
 
-      // Set up timeout
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), ML_TIMEOUT_MS);
 
@@ -259,12 +338,10 @@ async function callML(payload, uid = payload.user_id) {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            'User-Agent': 'The-Path-of-the-Chosen/Backend/1.0'
+            'User-Agent': 'The-Path-of-the-Chosen/Backend/2.0'
           },
           body: JSON.stringify(payload),
-          signal: controller.signal,
-          // Node.js specific options
-          timeout: ML_TIMEOUT_MS
+          signal: controller.signal
         });
       } finally {
         clearTimeout(timeoutId);
@@ -282,22 +359,23 @@ async function callML(payload, uid = payload.user_id) {
         logger.error('ML service HTTP error', {
           uid,
           attempt,
+          tier: tierNumber,
           status: response.status,
           statusText: response.statusText,
           bodyPreview: errorBody.substring(0, 500)
         });
 
-        // Retry on 5xx errors; fail immediately on 4xx errors
+        // Retry on 5xx errors; fail immediately on 4xx
         if (response.status >= 500 && attempt <= ML_MAX_RETRIES) {
           lastError = new MLServiceError(
-            `ML service returned HTTP ${response.status}`,
+            `ML V${tierNumber} service returned HTTP ${response.status}`,
             ERROR_CODES.ML_SERVICE_ERROR.code
           );
           continue;
         }
 
         throw new MLServiceError(
-          `ML service returned HTTP ${response.status}: ${errorBody.substring(0, 200)}`,
+          `ML V${tierNumber} service returned HTTP ${response.status}: ${errorBody.substring(0, 200)}`,
           ERROR_CODES.ML_SERVICE_ERROR.code
         );
       }
@@ -310,6 +388,7 @@ async function callML(payload, uid = payload.user_id) {
         logger.error('ML response parsing failed', {
           uid,
           attempt,
+          tier: tierNumber,
           error: parseErr.message
         });
         throw new MLServiceError(
@@ -321,8 +400,8 @@ async function callML(payload, uid = payload.user_id) {
       logger.info('ML service call succeeded', {
         uid,
         attempt,
-        tier: payload.current_tier_completed,
-        gradeLevel: result.grade_level
+        tier: tierNumber,
+        gradeLevel: result.grade_level || result?.response?.grade_level
       });
 
       return result;
@@ -335,10 +414,10 @@ async function callML(payload, uid = payload.user_id) {
         logger.warn('ML service timeout', {
           uid,
           attempt,
-          timeoutMs: ML_TIMEOUT_MS,
-          maxAttempts: ML_MAX_RETRIES + 1
+          tier: tierNumber,
+          timeoutMs: ML_TIMEOUT_MS
         });
-        
+
         if (attempt <= ML_MAX_RETRIES) {
           lastError = new MLTimeoutError();
           continue;
@@ -351,14 +430,14 @@ async function callML(payload, uid = payload.user_id) {
         logger.warn('ML service network error', {
           uid,
           attempt,
+          tier: tierNumber,
           errorCode: err.code,
-          errorMessage: err.message,
-          maxAttempts: ML_MAX_RETRIES + 1
+          errorMessage: err.message
         });
-        
+
         if (attempt <= ML_MAX_RETRIES) {
           lastError = new MLServiceError(
-            `Network error connecting to ML service: ${err.message}`,
+            `Network error connecting to ML V${tierNumber}: ${err.message}`,
             ERROR_CODES.ML_NETWORK_ERROR.code
           );
           continue;
@@ -371,15 +450,16 @@ async function callML(payload, uid = payload.user_id) {
         throw err;
       }
 
-      // Unknown error — log and fail
+      // Unknown error
       logger.error('ML service unknown error', {
         uid,
         attempt,
+        tier: tierNumber,
         errorName: err.name,
         errorMessage: err.message
       });
       throw new MLServiceError(
-        `Unexpected error calling ML service: ${err.message}`,
+        `Unexpected error calling ML V${tierNumber}: ${err.message}`,
         ERROR_CODES.ML_SERVICE_ERROR.code
       );
     }
@@ -388,6 +468,7 @@ async function callML(payload, uid = payload.user_id) {
   // All retries exhausted
   logger.error('ML service all retries exhausted', {
     uid,
+    tier: tierNumber,
     maxAttempts: ML_MAX_RETRIES + 1,
     lastError: lastError?.message
   });
@@ -400,7 +481,7 @@ async function callML(payload, uid = payload.user_id) {
 
 module.exports = {
   buildMLPayload,
-  validateMLResponse,
+  validateMLOutput,
   callML,
   MLServiceError,
   MLTimeoutError,

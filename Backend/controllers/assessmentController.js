@@ -8,16 +8,18 @@ const { ERROR_CODES, createErrorResponse } = require('../constants/errorCodes');
 /**
  * Submit a tier assessment (1, 2, or 3) to generate career recommendations.
  * 
- * This is the main orchestration endpoint that:
- * 1. Validates the tier number
- * 2. Checks tier prerequisites
- * 3. Retrieves the user's grade level
- * 4. Composes the final ML payload
- * 5. Calls the ML service
- * 6. Validates the ML response
- * 7. Saves results to Firestore
- * 8. Returns structured response to frontend
+ * Flow:
+ * Step 1: Validates tier number is 1/2/3
+ * Step 2: Checks prerequisites (Tier 2 needs Tier 1, Tier 3 needs 1+2)
+ * Step 3: Reads grade_level from req.body
+ * Step 4: tierService.composeFinalPayload() merges stored + incoming tier data
+ * Step 5: mlAdapter.buildMLPayload() + mlAdapter.callML() with correct per-tier URL
+ * Step 6: mlAdapter.validateMLOutput() — unwraps V1 envelope, validates per-tier schema
+ * Step 7-8: Saves tier data + ML recommendations to Firestore
+ * Step 9: responseFormatter.formatSuccessResponse() wraps in { status, response }
  * 
+ * NOTE: No input validation — raw req.body is used directly.
+ *
  * @param {number} tierNumber - The tier being submitted (1, 2, or 3)
  * @param {object} req - Express request
  * @param {object} res - Express response
@@ -25,7 +27,7 @@ const { ERROR_CODES, createErrorResponse } = require('../constants/errorCodes');
  */
 async function submitTierAssessment(tierNumber, req, res, next) {
   const uid = req.user.uid;
-  const validatedBody = req.validatedBody;
+  const body = req.body; // Raw body — no input validation
   const startTime = Date.now();
 
   try {
@@ -39,7 +41,7 @@ async function submitTierAssessment(tierNumber, req, res, next) {
     logger.info('Tier assessment submission started', {
       uid,
       tier: tierNumber,
-      gradeLevel: validatedBody.grade_level
+      gradeLevel: body.grade_level
     });
 
     // ====== STEP 2: Check prerequisites ======
@@ -60,17 +62,25 @@ async function submitTierAssessment(tierNumber, req, res, next) {
       }
     }
 
-    // ====== STEP 3: Get user's grade level ======
-    // Grade level comes from request; verify it's consistent across tiers
-    const gradeLevel = validatedBody.grade_level;
+    // ====== STEP 3: Get grade_level from raw body ======
+    const gradeLevel = body.grade_level;
+    if (!gradeLevel) {
+      logger.warn('Missing grade_level in request body', { uid, tier: tierNumber });
+      return res.status(400).json(createErrorResponse(ERROR_CODES.MISSING_REQUIRED_FIELDS, {
+        field: 'grade_level',
+        message: 'grade_level is required in request body'
+      }));
+    }
 
     // ====== STEP 4: Compose final ML payload ======
     logger.info('Composing ML payload', { uid, tier: tierNumber });
     
+    const incomingTierData = body[`tier_${tierNumber}_data`] || body.tier_data || {};
+    
     const composedData = await tierService.composeFinalPayload(
       uid,
       tierNumber,
-      validatedBody[`tier_${tierNumber}_data`] || validatedBody.tier_data
+      incomingTierData
     );
 
     const mlPayload = mlAdapter.buildMLPayload(
@@ -86,28 +96,16 @@ async function submitTierAssessment(tierNumber, req, res, next) {
       payloadSize: JSON.stringify(mlPayload).length
     });
 
-    // ====== STEP 5: Call ML service ======
+    // ====== STEP 5: Call ML service (versioned endpoint) ======
     let mlResponse;
     try {
-      logger.info('Calling ML service', { uid, tier: tierNumber, endpoint: '/api/v3/recommend' });
-      mlResponse = await mlAdapter.callML(mlPayload, uid);
+      logger.info('Calling ML service', { uid, tier: tierNumber });
+      mlResponse = await mlAdapter.callML(mlPayload, uid, tierNumber);
     } catch (mlError) {
       if (mlError instanceof mlAdapter.MLTimeoutError) {
         logger.error('ML service timeout', { uid, tier: tierNumber });
         const response = responseFormatter.formatMLUnavailableResponse('Service timeout');
         return res.status(504).json(response);
-      }
-
-      if (mlError instanceof mlAdapter.MLValidationError) {
-        logger.error('ML validation error', {
-          uid,
-          tier: tierNumber,
-          errors: mlError.validationErrors.slice(0, 3)
-        });
-        const response = responseFormatter.formatMLValidationErrorResponse(
-          mlError.validationErrors.map(e => e.message)
-        );
-        return res.status(502).json(response);
       }
 
       if (mlError instanceof mlAdapter.MLServiceError) {
@@ -120,18 +118,18 @@ async function submitTierAssessment(tierNumber, req, res, next) {
       throw mlError;
     }
 
-    // ====== STEP 6: Validate ML response ======
-    logger.info('Validating ML response', { uid, tier: tierNumber });
+    // ====== STEP 6: Validate ML OUTPUT (tier-specific schema) ======
+    logger.info('Validating ML output', { uid, tier: tierNumber });
     
     let validatedResponse;
     try {
-      validatedResponse = mlAdapter.validateMLResponse(mlResponse, gradeLevel);
+      validatedResponse = mlAdapter.validateMLOutput(tierNumber, mlResponse, gradeLevel);
     } catch (validationErr) {
       if (validationErr instanceof mlAdapter.MLValidationError) {
-        logger.error('ML response validation failed', {
+        logger.error('ML output validation failed', {
           uid,
           tier: tierNumber,
-          errors: validationErr.validationErrors.slice(0, 3)
+          errors: validationErr.validationErrors.slice(0, 5)
         });
         const response = responseFormatter.formatMLValidationErrorResponse(
           validationErr.validationErrors.map(e => e.message)
@@ -145,11 +143,7 @@ async function submitTierAssessment(tierNumber, req, res, next) {
     logger.info('Saving tier data', { uid, tier: tierNumber });
     
     try {
-      await tierService.saveTierData(
-        uid,
-        tierNumber,
-        validatedBody[`tier_${tierNumber}_data`] || validatedBody.tier_data
-      );
+      await tierService.saveTierData(uid, tierNumber, incomingTierData);
     } catch (saveErr) {
       logger.error('Failed to save tier data', {
         uid,
@@ -239,11 +233,8 @@ async function submitTier3(req, res, next) {
 
 /**
  * Get the latest recommendations for the current user.
- * Returns the most recent successful tier assessment result.
- * 
- * @param {object} req - Express request
- * @param {object} res - Express response
- * @param {function} next - Express error handler
+ * Returns the most recent successful tier assessment result,
+ * wrapped in { status: "success", response: {...} } for Flutter.
  */
 async function getLatestRecommendations(req, res, next) {
   const uid = req.user.uid;
@@ -279,6 +270,5 @@ module.exports = {
   submitTier2,
   submitTier3,
   getLatestRecommendations,
-  // Export for testing/debugging
   submitTierAssessment
 };

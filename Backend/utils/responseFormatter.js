@@ -1,26 +1,29 @@
 const { ERROR_CODES, createErrorResponse } = require('../constants/errorCodes');
 
 /**
- * Formats successful recommendation response to a consistent structure.
+ * Formats successful recommendation response.
  * 
- * @param {object} mlResponse - Response from ML service
+ * Output shape matches what Flutter expects:
+ * { status: "success", response: { user_id, timestamp, grade_level, common_insights, *_recommendations } }
+ * 
+ * The mlResponse has already been unwrapped/validated by mlAdapter.validateMLOutput(),
+ * so it always contains the inner data regardless of which tier produced it.
+ *
+ * @param {object} mlResponse - Validated (and unwrapped) response from ML service
  * @param {string} uid - User ID
- * @returns {object} Formatted success response
+ * @returns {object} Formatted success response for Flutter
  */
 function formatSuccessResponse(mlResponse, uid) {
   return {
-    success: true,
-    data: {
-      user_id: uid,
+    status: 'success',
+    response: {
+      user_id: mlResponse.user_id || uid,
       timestamp: mlResponse.timestamp || new Date().toISOString(),
       grade_level: mlResponse.grade_level,
       common_insights: mlResponse.common_insights,
-      // Include only the relevant recommendations for the grade level
-      recommendations: {
-        middle_school: mlResponse.middle_school_recommendations || null,
-        high_school: mlResponse.high_school_recommendations || null,
-        undergrad: mlResponse.undergrad_recommendations || null
-      }
+      middle_school_recommendations: mlResponse.middle_school_recommendations || null,
+      high_school_recommendations: mlResponse.high_school_recommendations || null,
+      undergrad_recommendations: mlResponse.undergrad_recommendations || null
     }
   };
 }
@@ -46,8 +49,8 @@ function formatErrorResponse(errorDef, details = null) {
  */
 function formatTierSubmissionResponse(tierNumber, uid, savedData) {
   return {
-    success: true,
-    data: {
+    status: 'success',
+    response: {
       tier_number: tierNumber,
       user_id: uid,
       saved_at: new Date().toISOString(),
@@ -59,9 +62,8 @@ function formatTierSubmissionResponse(tierNumber, uid, savedData) {
 
 /**
  * Formats ML service unavailability error response.
- * Called when ML service is down or unreachable.
  * 
- * @param {string} detailedReason - Reason for failure (timeout, connection error, etc.)
+ * @param {string} detailedReason - Reason for failure
  * @returns {object} Formatted error response
  */
 function formatMLUnavailableResponse(detailedReason = null) {
@@ -71,7 +73,6 @@ function formatMLUnavailableResponse(detailedReason = null) {
 
 /**
  * Formats ML response validation error.
- * Called when ML returns data that doesn't match expected schema.
  * 
  * @param {string[]} validationErrors - Array of validation error messages
  * @returns {object} Formatted error response
@@ -84,7 +85,6 @@ function formatMLValidationErrorResponse(validationErrors) {
 
 /**
  * Formats tier prerequisite error.
- * Called when user tries to submit tier 2/3 without completing previous tiers.
  * 
  * @param {number} attemptedTier - Which tier user tried to submit
  * @param {number} requiredTier - Which tier must be completed first
