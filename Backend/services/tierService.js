@@ -73,41 +73,14 @@ async function getTierData(uid) {
  * @throws {Error} if prerequisite tiers are missing
  */
 async function composeFinalPayload(uid, currentTier, incomingData) {
-  const stored = await getTierData(uid);
   const payload = { tier_1_data: null, tier_2_data: null, tier_3_data: null };
 
   if (currentTier === 1) {
-    // Tier 1 is self-contained
     payload.tier_1_data = incomingData;
-
   } else if (currentTier === 2) {
-    // Tier 2 requires stored tier 1
-    if (!stored.tier_1_data) {
-      const err = new Error('Tier 1 data must be completed before submitting Tier 2');
-      err.status = 400;
-      throw err;
-    }
-    payload.tier_1_data = stored.tier_1_data;
-    payload.tier_2_data = { ...stored.tier_1_data, ...incomingData };
-
+    payload.tier_2_data = incomingData;
   } else if (currentTier === 3) {
-    // Tier 3 requires stored tier 1 AND tier 2
-    if (!stored.tier_1_data) {
-      const err = new Error('Tier 1 data must be completed before submitting Tier 3');
-      err.status = 400;
-      throw err;
-    }
-    if (!stored.tier_2_data) {
-      const err = new Error('Tier 2 data must be completed before submitting Tier 3');
-      err.status = 400;
-      throw err;
-    }
-    payload.tier_1_data = stored.tier_1_data;
-    payload.tier_2_data = stored.tier_2_data;
-    payload.tier_3_data = {
-      ...stored.tier_2_data,
-      clarifications: incomingData.clarifications
-    };
+    payload.tier_3_data = incomingData;
   }
 
   return payload;

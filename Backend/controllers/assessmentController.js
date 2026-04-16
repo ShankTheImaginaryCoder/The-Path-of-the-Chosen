@@ -44,23 +44,7 @@ async function submitTierAssessment(tierNumber, req, res, next) {
       gradeLevel: body.grade_level
     });
 
-    // ====== STEP 2: Check prerequisites ======
-    if (tierNumber > 1) {
-      const storedTiers = await tierService.getTierData(uid);
-      
-      if (tierNumber === 2 && !storedTiers.tier_1_data) {
-        logger.warn('Tier 2 submitted without Tier 1 prerequisite', { uid });
-        const response = responseFormatter.formatTierPrerequisiteError(2, 1);
-        return res.status(400).json(response);
-      }
-      
-      if (tierNumber === 3 && (!storedTiers.tier_1_data || !storedTiers.tier_2_data)) {
-        logger.warn('Tier 3 submitted without Tier 1/2 prerequisites', { uid });
-        const missingTier = !storedTiers.tier_1_data ? 1 : 2;
-        const response = responseFormatter.formatTierPrerequisiteError(3, missingTier);
-        return res.status(400).json(response);
-      }
-    }
+    // ====== STEP 2: Each tier is independent — no prerequisites ======
 
     // ====== STEP 3: Get grade_level from raw body ======
     const gradeLevel = body.grade_level;

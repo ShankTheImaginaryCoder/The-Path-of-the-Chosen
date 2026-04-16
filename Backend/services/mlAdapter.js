@@ -7,7 +7,7 @@ const { ERROR_CODES } = require('../constants/errorCodes');
 // ========================
 
 const ML_BASE_URL = process.env.ML_BASE_URL || 'https://the-path-of-the-chosen.vercel.app';
-const ML_TIMEOUT_MS = process.env.ML_TIMEOUT_MS ? parseInt(process.env.ML_TIMEOUT_MS) : 30000;
+const ML_TIMEOUT_MS = process.env.ML_TIMEOUT_MS ? parseInt(process.env.ML_TIMEOUT_MS) : 120000;
 const ML_MAX_RETRIES = parseInt(process.env.ML_MAX_RETRIES || '2');
 const ML_RETRY_DELAY_MS = 500;
 
@@ -165,22 +165,23 @@ function buildMLPayload(uid, gradeLevel, currentTier, composedData) {
     timestamp: new Date().toISOString(),
     grade_level: gradeLevel,
     current_tier_completed: currentTier,
-    tier_1_data: composedData.tier_1_data || null,
-    tier_2_data: composedData.tier_2_data || null,
-    tier_3_data: composedData.tier_3_data || null
+    tier_data: null
   };
 
-  // Strip null tier data above the current tier so ML gets clean input
-  if (currentTier < 3) payload.tier_3_data = null;
-  if (currentTier < 2) payload.tier_2_data = null;
+  // Attach only the data for the requested tier
+  if (currentTier === 1 && composedData.tier_1_data) {
+    payload.tier_data = composedData.tier_1_data;
+  } else if (currentTier === 2 && composedData.tier_2_data) {
+    payload.tier_data = composedData.tier_2_data;
+  } else if (currentTier === 3 && composedData.tier_3_data) {
+    payload.tier_data = composedData.tier_3_data;
+  }
 
-  logger.info('ML payload constructed', {
+  logger.info('ML payload constructed (independent tier)', {
     uid,
     grade_level: gradeLevel,
     tier: currentTier,
-    has_tier_1: !!payload.tier_1_data,
-    has_tier_2: !!payload.tier_2_data,
-    has_tier_3: !!payload.tier_3_data
+    has_tier_data: !!payload.tier_data
   });
 
   return payload;
