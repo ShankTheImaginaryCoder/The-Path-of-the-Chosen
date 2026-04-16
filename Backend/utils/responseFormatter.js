@@ -19,11 +19,8 @@ function formatSuccessResponse(mlResponse, uid) {
     response: {
       user_id: mlResponse.user_id || uid,
       timestamp: mlResponse.timestamp || new Date().toISOString(),
-      grade_level: mlResponse.grade_level,
-      common_insights: mlResponse.common_insights,
-      middle_school_recommendations: mlResponse.middle_school_recommendations || null,
-      high_school_recommendations: mlResponse.high_school_recommendations || null,
-      undergrad_recommendations: mlResponse.undergrad_recommendations || null
+      grade_level: mlResponse.grade_level || null,
+      ...mlResponse
     }
   };
 }
