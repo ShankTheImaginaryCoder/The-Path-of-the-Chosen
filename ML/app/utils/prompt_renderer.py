@@ -94,8 +94,14 @@ class PromptRenderer:
         system_prompt = system_file.read_text() if system_file.exists() else ""
         user_prompt = user_file.read_text() if user_file.exists() else ""
         
+        # Auto-inject output_schema.json if it exists in the template dir
+        enriched_context = dict(context)
+        schema_file = template_dir / "output_schema.json"
+        if schema_file.exists() and "output_schema" not in enriched_context:
+            enriched_context["output_schema"] = schema_file.read_text()
+        
         # Use render_prompt to safely replace variables
-        system_prompt = render_prompt(system_prompt, context)
-        user_prompt = render_prompt(user_prompt, context)
+        system_prompt = render_prompt(system_prompt, enriched_context)
+        user_prompt = render_prompt(user_prompt, enriched_context)
         
         return system_prompt, user_prompt
