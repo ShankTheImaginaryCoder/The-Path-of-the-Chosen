@@ -139,12 +139,9 @@ const v2UndergradBlock = Joi.object({
 const v2v3InnerSchema = Joi.object({
   user_id: Joi.string().required(),
   timestamp: Joi.string().required(),
-  grade_level: Joi.string().valid('MIDDLE_SCHOOL', 'HIGH_SCHOOL', 'UNDERGRAD').required(),
-  common_insights: commonInsightsSchema.required(),
-  middle_school_recommendations: v2MiddleSchoolBlock.allow(null).default(null),
-  high_school_recommendations: v2HighSchoolBlock.allow(null).default(null),
-  undergrad_recommendations: v2UndergradBlock.allow(null).default(null)
-}).unknown(false);
+  analysis_summary: Joi.any().required(),
+  recommendations: Joi.any().required()
+}).unknown(true);
 
 // V2/V3 top-level wrapper
 const v2v3OutputSchema = Joi.object({
@@ -256,26 +253,28 @@ function validateMLOutput(tierNumber, response, expectedGradeLevel) {
   // All tiers now return { status, response } wrapper!
   const innerData = value.response;
 
-  // Verify only the correct recommendation block is populated
-  const gradeMap = {
-    'MIDDLE_SCHOOL': 'middle_school_recommendations',
-    'HIGH_SCHOOL': 'high_school_recommendations',
-    'UNDERGRAD': 'undergrad_recommendations'
-  };
+  // Verify only the correct recommendation block is populated (Tier 1 only)
+  if (tierNumber === 1) {
+    const gradeMap = {
+      'MIDDLE_SCHOOL': 'middle_school_recommendations',
+      'HIGH_SCHOOL': 'high_school_recommendations',
+      'UNDERGRAD': 'undergrad_recommendations'
+    };
 
-  const expectedKey = gradeMap[expectedGradeLevel];
-  if (expectedKey && !innerData[expectedKey]) {
-    logger.error('ML response missing expected recommendation block', {
-      tier: tierNumber,
-      expected: expectedKey,
-      grade_level: expectedGradeLevel,
-      provided_blocks: Object.keys(innerData).filter(k =>
-        k.includes('recommendations') && innerData[k] !== null
-      )
-    });
-    throw new MLValidationError(
-      `ML V${tierNumber} response missing ${expectedKey} for grade_level ${expectedGradeLevel}`
-    );
+    const expectedKey = gradeMap[expectedGradeLevel];
+    if (expectedKey && !innerData[expectedKey]) {
+      logger.error('ML response missing expected recommendation block', {
+        tier: tierNumber,
+        expected: expectedKey,
+        grade_level: expectedGradeLevel,
+        provided_blocks: Object.keys(innerData).filter(k =>
+          k.includes('recommendations') && innerData[k] !== null
+        )
+      });
+      throw new MLValidationError(
+        `ML V${tierNumber} response missing ${expectedKey} for grade_level ${expectedGradeLevel}`
+      );
+    }
   }
 
   logger.info('ML output validated successfully', {
