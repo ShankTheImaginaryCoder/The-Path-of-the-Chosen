@@ -7,7 +7,7 @@ const { ERROR_CODES } = require('../constants/errorCodes');
 // ========================
 
 const ML_BASE_URL = process.env.ML_BASE_URL || 'https://the-path-of-the-chosen.vercel.app';
-const ML_TIMEOUT_MS = process.env.ML_TIMEOUT_MS ? parseInt(process.env.ML_TIMEOUT_MS) : 120000;
+const ML_TIMEOUT_MS = process.env.ML_TIMEOUT_MS ? parseInt(process.env.ML_TIMEOUT_MS) : 180000;
 const ML_MAX_RETRIES = parseInt(process.env.ML_MAX_RETRIES || '2');
 const ML_RETRY_DELAY_MS = 500;
 
@@ -308,9 +308,10 @@ async function callML(payload, uid = payload.user_id, tierNumber = 1) {
   }
 
   const endpoint = `${ML_BASE_URL}${tierPath}`;
+  const activePromises = [];
   let lastError = null;
 
-  logger.info('ML service call starting', {
+  logger.info('ML service call starting (Concurrent Overlapping Mode)', {
     uid,
     endpoint,
     tier: tierNumber,
@@ -318,21 +319,9 @@ async function callML(payload, uid = payload.user_id, tierNumber = 1) {
   });
 
   for (let attempt = 1; attempt <= ML_MAX_RETRIES + 1; attempt++) {
-    try {
-      if (attempt > 1) {
-        const backoffMs = ML_RETRY_DELAY_MS * (attempt - 1);
-        logger.info('ML service retrying', {
-          uid,
-          attempt,
-          backoffMs,
-          maxAttempts: ML_MAX_RETRIES + 1
-        });
-        await new Promise(resolve => setTimeout(resolve, backoffMs));
-      }
-
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), ML_TIMEOUT_MS);
-
+    const fetchPromise = (async () => {
+      logger.info('ML service attempt starting', { uid, attempt, tier: tierNumber });
+      
       let response;
       try {
         response = await fetch(endpoint, {
@@ -341,132 +330,78 @@ async function callML(payload, uid = payload.user_id, tierNumber = 1) {
             'Content-Type': 'application/json',
             'User-Agent': 'The-Path-of-the-Chosen/Backend/2.0'
           },
-          body: JSON.stringify(payload),
-          signal: controller.signal
+          body: JSON.stringify(payload)
         });
-      } finally {
-        clearTimeout(timeoutId);
+      } catch (err) {
+        if (err.code === 'ECONNREFUSED' || err.code === 'ENOTFOUND' || err.code === 'ETIMEDOUT') {
+           throw new MLServiceError(`Network error connecting to ML V${tierNumber}: ${err.message}`, ERROR_CODES.ML_NETWORK_ERROR.code);
+        }
+        throw new MLServiceError(`Unexpected error calling ML V${tierNumber}: ${err.message}`, ERROR_CODES.ML_SERVICE_ERROR.code);
       }
 
-      // Handle HTTP error responses
       if (!response.ok) {
-        let errorBody = '';
-        try {
-          errorBody = await response.text();
-        } catch (err) {
-          errorBody = '[Could not read response body]';
-        }
-
-        logger.error('ML service HTTP error', {
-          uid,
-          attempt,
-          tier: tierNumber,
-          status: response.status,
-          statusText: response.statusText,
-          bodyPreview: errorBody.substring(0, 500)
-        });
-
-        // Retry on 5xx errors; fail immediately on 4xx
-        if (response.status >= 500 && attempt <= ML_MAX_RETRIES) {
-          lastError = new MLServiceError(
-            `ML V${tierNumber} service returned HTTP ${response.status}`,
-            ERROR_CODES.ML_SERVICE_ERROR.code
-          );
-          continue;
-        }
-
-        throw new MLServiceError(
-          `ML V${tierNumber} service returned HTTP ${response.status}: ${errorBody.substring(0, 200)}`,
-          ERROR_CODES.ML_SERVICE_ERROR.code
-        );
+        let errorBody = await response.text().catch(() => '');
+        logger.error('ML service HTTP error', { uid, attempt, tier: tierNumber, status: response.status });
+        throw new MLServiceError(`ML V${tierNumber} service returned HTTP ${response.status}: ${errorBody.substring(0, 100)}`, ERROR_CODES.ML_SERVICE_ERROR.code);
       }
 
-      // Parse response
       let result;
       try {
         result = await response.json();
       } catch (parseErr) {
-        logger.error('ML response parsing failed', {
-          uid,
-          attempt,
-          tier: tierNumber,
-          error: parseErr.message
-        });
-        throw new MLServiceError(
-          'ML service returned invalid JSON response',
-          ERROR_CODES.ML_INVALID_RESPONSE.code
-        );
+        throw new MLServiceError('ML service returned invalid JSON response', ERROR_CODES.ML_INVALID_RESPONSE.code);
       }
-
-      logger.info('ML service call succeeded', {
-        uid,
-        attempt,
-        tier: tierNumber,
-        gradeLevel: result.grade_level || result?.response?.grade_level
-      });
-
       return result;
+    })();
 
+    activePromises.push(fetchPromise);
+
+    let timeoutId;
+    const timeoutPromise = new Promise((_, reject) => {
+      timeoutId = setTimeout(() => reject(new Error('GAP_TIMEOUT')), ML_TIMEOUT_MS);
+    });
+
+    try {
+      const result = await Promise.race([
+        Promise.any(activePromises),
+        timeoutPromise
+      ]);
+      
+      clearTimeout(timeoutId);
+      logger.info('ML service call succeeded', { 
+        uid, 
+        attempt: 'any', 
+        tier: tierNumber, 
+        gradeLevel: result.grade_level || result?.response?.grade_level 
+      });
+      return result;
+      
     } catch (err) {
-      lastError = err;
-
-      // Timeout — retry
-      if (err.name === 'AbortError') {
-        logger.warn('ML service timeout', {
-          uid,
-          attempt,
-          tier: tierNumber,
-          timeoutMs: ML_TIMEOUT_MS
-        });
-
-        if (attempt <= ML_MAX_RETRIES) {
-          lastError = new MLTimeoutError();
-          continue;
-        }
-        throw new MLTimeoutError();
+      clearTimeout(timeoutId);
+      
+      if (err.message === 'GAP_TIMEOUT') {
+        logger.warn(`ML service gap timeout reached (${ML_TIMEOUT_MS}ms). Spawning next overlapping request.`, { uid, tier: tierNumber, attempt });
+        lastError = new MLTimeoutError();
+        continue;
       }
-
-      // Network/connection errors — retry
-      if (err.code === 'ECONNREFUSED' || err.code === 'ENOTFOUND' || err.code === 'ETIMEDOUT') {
-        logger.warn('ML service network error', {
-          uid,
-          attempt,
-          tier: tierNumber,
-          errorCode: err.code,
-          errorMessage: err.message
-        });
-
+      
+      if (err instanceof AggregateError) {
+        lastError = err.errors[err.errors.length - 1]; 
+        logger.warn('All active concurrent ML service requests failed.', { uid, attempt, tier: tierNumber, error: lastError?.message });
+        
         if (attempt <= ML_MAX_RETRIES) {
-          lastError = new MLServiceError(
-            `Network error connecting to ML V${tierNumber}: ${err.message}`,
-            ERROR_CODES.ML_NETWORK_ERROR.code
-          );
+          const backoffMs = ML_RETRY_DELAY_MS * attempt;
+          await new Promise(r => setTimeout(r, backoffMs));
+          activePromises.length = 0; 
           continue;
         }
         throw lastError;
       }
-
-      // Validation or other known errors — do NOT retry
-      if (err instanceof MLValidationError || err instanceof MLServiceError) {
-        throw err;
-      }
-
-      // Unknown error
-      logger.error('ML service unknown error', {
-        uid,
-        attempt,
-        tier: tierNumber,
-        errorName: err.name,
-        errorMessage: err.message
-      });
-      throw new MLServiceError(
-        `Unexpected error calling ML V${tierNumber}: ${err.message}`,
-        ERROR_CODES.ML_SERVICE_ERROR.code
-      );
+      
+      throw err;
     }
   }
 
-  // All retries exhausted
   logger.error('ML service all retries exhausted', {
     uid,
     tier: tierNumber,
