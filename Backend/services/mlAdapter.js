@@ -135,8 +135,8 @@ const v2UndergradBlock = Joi.object({
   rationale: Joi.string().required()
 }).unknown(false);
 
-// V2/V3 are flat objects (no wrapper)
-const v2v3OutputSchema = Joi.object({
+// V2/V3 inner response (inside { status, response } wrapper)
+const v2v3InnerSchema = Joi.object({
   user_id: Joi.string().required(),
   timestamp: Joi.string().required(),
   grade_level: Joi.string().valid('MIDDLE_SCHOOL', 'HIGH_SCHOOL', 'UNDERGRAD').required(),
@@ -144,6 +144,12 @@ const v2v3OutputSchema = Joi.object({
   middle_school_recommendations: v2MiddleSchoolBlock.allow(null).default(null),
   high_school_recommendations: v2HighSchoolBlock.allow(null).default(null),
   undergrad_recommendations: v2UndergradBlock.allow(null).default(null)
+}).unknown(false);
+
+// V2/V3 top-level wrapper
+const v2v3OutputSchema = Joi.object({
+  status: Joi.string().valid('success').required(),
+  response: v2v3InnerSchema.required()
 }).unknown(false);
 
 // ========================
@@ -216,20 +222,13 @@ function validateMLOutput(tierNumber, response, expectedGradeLevel) {
     throw new MLValidationError('ML service returned invalid response type');
   }
 
-  let schema;
-  let dataToValidate;
-
   if (tierNumber === 1) {
-    // V1: Validate the wrapper { status, response }
     schema = v1OutputSchema;
-    dataToValidate = response;
   } else {
-    // V2/V3: Validate flat object directly
     schema = v2v3OutputSchema;
-    dataToValidate = response;
   }
 
-  const { error, value } = schema.validate(dataToValidate, {
+  const { error, value } = schema.validate(response, {
     abortEarly: false,
     stripUnknown: true
   });
@@ -254,8 +253,8 @@ function validateMLOutput(tierNumber, response, expectedGradeLevel) {
     );
   }
 
-  // Extract the inner data — for V1 unwrap from { status, response }
-  const innerData = tierNumber === 1 ? value.response : value;
+  // All tiers now return { status, response } wrapper!
+  const innerData = value.response;
 
   // Verify only the correct recommendation block is populated
   const gradeMap = {
