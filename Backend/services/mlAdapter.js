@@ -208,7 +208,7 @@ function validateMLOutput(rawResponse, fallbackUid, fallbackGradeLevel) {
   // 3. Schema Validation
   const { error, value } = unifiedMLOutputSchema.validate(dataToValidate, {
     abortEarly: false,
-    stripUnknown: true
+    stripUnknown: false
   });
 
   if (error) {
