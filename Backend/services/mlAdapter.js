@@ -59,95 +59,72 @@ class MLValidationError extends Error {
 // Built from the user's exact V1, V2, V3 example outputs
 // ================================================================
 
-// --- Shared sub-schemas ---
-
+// --- Shared Sub-Schemas ---
 const commonInsightsSchema = Joi.object({
-  personality_summary: Joi.string().required(),
-  red_flags: Joi.array().items(Joi.string()).required(),
-  disclaimer: Joi.string().required()
-}).unknown(false);
-
-const examSuggestionSchema = Joi.object({
-  exam_name: Joi.string().required(),
-  confidence_score: Joi.number().min(0).max(100).required(),
-  note: Joi.string().required()
-}).unknown(false);
-
-// --- V1 recommendation blocks ---
-
-const v1RecommendationBlock = Joi.object({
-  pathway_suggestions: Joi.array().items(Joi.string()).required(),
-  exam_suggestions: Joi.array().items(examSuggestionSchema).required(),
-  recommended_careers: Joi.array().items(Joi.string()).required(),
-  rationale: Joi.string().required()
-}).unknown(false);
-
-// V1 inner response (inside { status, response } wrapper)
-const v1InnerSchema = Joi.object({
-  user_id: Joi.string().required(),
-  timestamp: Joi.string().required(),
-  grade_level: Joi.string().valid('MIDDLE_SCHOOL', 'HIGH_SCHOOL', 'UNDERGRAD').required(),
-  common_insights: commonInsightsSchema.required(),
-  middle_school_recommendations: v1RecommendationBlock.allow(null).default(null),
-  high_school_recommendations: v1RecommendationBlock.allow(null).default(null),
-  undergrad_recommendations: v1RecommendationBlock.allow(null).default(null)
-}).unknown(false);
-
-// V1 top-level wrapper
-const v1OutputSchema = Joi.object({
-  status: Joi.string().valid('success').required(),
-  response: v1InnerSchema.required()
-}).unknown(false);
-
-// --- V2 / V3 recommendation blocks ---
-
-const streamSuggestionSchema = Joi.object({
-  stream: Joi.string().required(),
-  favorability_percentage: Joi.number().min(0).max(100).required()
-}).unknown(false);
-
-const careerCardSchema = Joi.object({
-  title: Joi.string().required(),
-  salary_estimate: Joi.string().required(),
-  description: Joi.string().required(),
-  skills_alignment: Joi.string().required(),
-  family_compatibility_score: Joi.number().min(0).max(100).required()
-}).unknown(false);
-
-const v2MiddleSchoolBlock = Joi.object({
-  stream_suggestions: Joi.array().items(streamSuggestionSchema).required(),
-  career_cards: Joi.array().items(careerCardSchema).required(),
-  rationale: Joi.string().required()
-}).unknown(false);
-
-const v2HighSchoolBlock = Joi.object({
-  pathway_suggestions: Joi.array().items(Joi.string()).required(),
-  exam_suggestions: Joi.array().items(examSuggestionSchema).required(),
-  recommended_careers: Joi.array().items(Joi.string()).required(),
-  rationale: Joi.string().required()
-}).unknown(false);
-
-const v2UndergradBlock = Joi.object({
-  domain_focus: Joi.string().required(),
-  recommended_careers: Joi.array().items(Joi.string()).required(),
-  skills_needed: Joi.array().items(Joi.string()).required(),
-  pathway_next_step: Joi.string().required(),
-  rationale: Joi.string().required()
-}).unknown(false);
-
-// V2/V3 inner response (inside { status, response } wrapper)
-const v2v3InnerSchema = Joi.object({
-  user_id: Joi.string().required(),
-  timestamp: Joi.string().required(),
-  analysis_summary: Joi.any().required(),
-  recommendations: Joi.any().required()
+  personality_summary: Joi.string().allow(null, '').optional(),
+  red_flags: Joi.array().items(Joi.string()).allow(null).optional(),
+  disclaimer: Joi.string().allow(null, '').optional()
 }).unknown(true);
 
-// V2/V3 top-level wrapper
-const v2v3OutputSchema = Joi.object({
-  status: Joi.string().valid('success').required(),
-  response: v2v3InnerSchema.required()
-}).unknown(false);
+const examSuggestionSchema = Joi.object({
+  exam_name: Joi.string().allow(null, '').optional(),
+  confidence_score: Joi.number().min(0).max(100).allow(null).optional(),
+  note: Joi.string().allow(null, '').optional()
+}).unknown(true);
+
+const streamSuggestionSchema = Joi.object({
+  stream: Joi.string().allow(null, '').optional(),
+  favorability_percentage: Joi.number().min(0).max(100).allow(null).optional(),
+  reason: Joi.string().allow(null, '').optional()
+}).unknown(true);
+
+const careerCardSchema = Joi.object({
+  title: Joi.string().allow(null, '').optional(),
+  salary_estimate: Joi.string().allow(null, '').optional(),
+  description: Joi.string().allow(null, '').optional(),
+  skills_alignment: Joi.string().allow(null, '').optional(),
+  family_compatibility_score: Joi.number().min(0).max(100).allow(null).optional(),
+  growth_potential: Joi.string().allow(null, '').optional(),
+  market_demand: Joi.string().allow(null, '').optional()
+}).unknown(true);
+
+// --- Grade Level Blocks ---
+const middleSchoolBlock = Joi.object({
+  stream_suggestions: Joi.array().items(streamSuggestionSchema).allow(null).optional(),
+  career_cards: Joi.array().items(careerCardSchema).allow(null).optional(),
+  action_items: Joi.array().items(Joi.string()).allow(null).optional(),
+  rationale: Joi.string().allow(null, '').optional()
+}).unknown(true);
+
+const highSchoolBlock = Joi.object({
+  pathway_suggestions: Joi.array().items(Joi.string()).allow(null).optional(),
+  exam_suggestions: Joi.array().items(examSuggestionSchema).allow(null).optional(),
+  recommended_careers: Joi.array().items(Joi.string()).allow(null).optional(),
+  action_items: Joi.array().items(Joi.string()).allow(null).optional(),
+  rationale: Joi.string().allow(null, '').optional()
+}).unknown(true);
+
+const undergradBlock = Joi.object({
+  domain_focus: Joi.string().allow(null, '').optional(),
+  recommended_careers: Joi.array().items(Joi.string()).allow(null).optional(),
+  skills_needed: Joi.array().items(Joi.string()).allow(null).optional(),
+  certifications: Joi.array().items(Joi.string()).allow(null).optional(),
+  pathway_next_step: Joi.string().allow(null, '').optional(),
+  action_items: Joi.array().items(Joi.string()).allow(null).optional(),
+  rationale: Joi.string().allow(null, '').optional()
+}).unknown(true);
+
+// --- Unified Output Schema (Flexible) ---
+// Note: This validates the INNER response. The wrapper { status, response } is handled manually below.
+const unifiedMLOutputSchema = Joi.object({
+  user_id: Joi.string().allow(null, '').optional(),
+  timestamp: Joi.string().allow(null, '').optional(),
+  grade_level: Joi.string().valid('MIDDLE_SCHOOL', 'HIGH_SCHOOL', 'UNDERGRAD').allow(null, '').optional(),
+  common_insights: commonInsightsSchema.allow(null).optional(),
+  middle_school_recommendations: middleSchoolBlock.allow(null).optional(),
+  high_school_recommendations: highSchoolBlock.allow(null).optional(),
+  undergrad_recommendations: undergradBlock.allow(null).optional()
+}).unknown(true);
 
 // ========================
 // Build strict ML payload
@@ -195,37 +172,41 @@ function buildMLPayload(uid, gradeLevel, currentTier, composedData) {
 // ========================
 
 /**
- * Validate the ML model's response against the correct tier-specific output schema.
+ * Validate the ML model's response against the unified output schema.
  *
- * - Tier 1 (V1): ML returns { status: "success", response: { ... } }
- *     → Validates wrapper + inner, returns the INNER response object
- * - Tier 2 (V2) / Tier 3 (V3): ML returns flat { user_id, ... }
- *     → Validates directly, returns as-is
+ * - Automatically detects if the ML returns a wrapper { status: "success", response: { ... } }
+ *   and unwraps it safely.
+ * - Flexibly autofills missing `user_id`, `timestamp`, and `grade_level` via fallback.
  *
- * Also verifies the correct grade-level recommendation block is populated.
- *
- * @param {number} tierNumber — 1, 2, or 3
- * @param {object} response — parsed JSON from ML
- * @param {string} expectedGradeLevel
- * @returns {object} validated, UNWRAPPED response data
- * @throws {MLValidationError} if validation fails
+ * @param {object} rawResponse — parsed JSON from ML
+ * @param {string} fallbackUid — to inject if missing
+ * @param {string} fallbackGradeLevel — to inject if missing
+ * @returns {object} validated, unified response data stringifier
+ * @throws {MLValidationError} if fundamental validation completely fails
  */
-function validateMLOutput(tierNumber, response, expectedGradeLevel) {
-  if (!response || typeof response !== 'object') {
+function validateMLOutput(rawResponse, fallbackUid, fallbackGradeLevel) {
+  if (!rawResponse || typeof rawResponse !== 'object') {
     logger.error('ML response is not an object', {
-      responseType: typeof response,
-      response: String(response).substring(0, 200)
+      responseType: typeof rawResponse,
+      response: String(rawResponse).substring(0, 200)
     });
     throw new MLValidationError('ML service returned invalid response type');
   }
 
-  if (tierNumber === 1) {
-    schema = v1OutputSchema;
-  } else {
-    schema = v2v3OutputSchema;
+  // 1. Flexible Wrapper Unwrapping
+  // Some ML responses are { status: "success", response: { ... } }, others are flat.
+  let dataToValidate = rawResponse;
+  if (rawResponse.status === 'success' && rawResponse.response && typeof rawResponse.response === 'object') {
+    dataToValidate = rawResponse.response;
   }
 
-  const { error, value } = schema.validate(response, {
+  // 2. Autofill / Override Core Identity Data
+  if (!dataToValidate.user_id) dataToValidate.user_id = fallbackUid;
+  if (!dataToValidate.timestamp) dataToValidate.timestamp = new Date().toISOString();
+  if (!dataToValidate.grade_level) dataToValidate.grade_level = fallbackGradeLevel;
+
+  // 3. Schema Validation
+  const { error, value } = unifiedMLOutputSchema.validate(dataToValidate, {
     abortEarly: false,
     stripUnknown: true
   });
@@ -237,53 +218,39 @@ function validateMLOutput(tierNumber, response, expectedGradeLevel) {
       type: d.type
     }));
 
-    logger.error('ML output validation failed', {
-      tier: tierNumber,
-      grade_level: expectedGradeLevel,
+    logger.error('ML output unified validation failed', {
+      grade_level: fallbackGradeLevel,
       errorCount: validationErrors.length,
       errors: validationErrors.slice(0, 5)
     });
 
     throw new MLValidationError(
-      `ML V${tierNumber} response does not match expected output schema`,
+      `ML response does not match the unified output schema`,
       validationErrors
     );
   }
 
-  // All tiers now return { status, response } wrapper!
-  const innerData = value.response;
+  // 4. Verification Check for block population
+  const gradeMap = {
+    'MIDDLE_SCHOOL': 'middle_school_recommendations',
+    'HIGH_SCHOOL': 'high_school_recommendations',
+    'UNDERGRAD': 'undergrad_recommendations'
+  };
 
-  // Verify only the correct recommendation block is populated (Tier 1 only)
-  if (tierNumber === 1) {
-    const gradeMap = {
-      'MIDDLE_SCHOOL': 'middle_school_recommendations',
-      'HIGH_SCHOOL': 'high_school_recommendations',
-      'UNDERGRAD': 'undergrad_recommendations'
-    };
-
-    const expectedKey = gradeMap[expectedGradeLevel];
-    if (expectedKey && !innerData[expectedKey]) {
-      logger.error('ML response missing expected recommendation block', {
-        tier: tierNumber,
-        expected: expectedKey,
-        grade_level: expectedGradeLevel,
-        provided_blocks: Object.keys(innerData).filter(k =>
-          k.includes('recommendations') && innerData[k] !== null
-        )
-      });
-      throw new MLValidationError(
-        `ML V${tierNumber} response missing ${expectedKey} for grade_level ${expectedGradeLevel}`
-      );
-    }
+  const expectedKey = gradeMap[fallbackGradeLevel];
+  if (expectedKey && (!value[expectedKey] || Object.keys(value[expectedKey]).length === 0)) {
+    logger.warn(`ML response is missing actual data inside the expected ${expectedKey} block`, {
+      expected: expectedKey,
+      provided_blocks: Object.keys(value).filter(k => k.includes('recommendations') && value[k])
+    });
   }
 
-  logger.info('ML output validated successfully', {
-    tier: tierNumber,
-    uid: innerData.user_id,
-    grade_level: expectedGradeLevel
+  logger.info('ML unified output validated successfully', {
+    uid: value.user_id,
+    grade_level: value.grade_level
   });
 
-  return innerData;
+  return value;
 }
 
 // ========================

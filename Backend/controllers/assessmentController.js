@@ -107,7 +107,7 @@ async function submitTierAssessment(tierNumber, req, res, next) {
     
     let validatedResponse;
     try {
-      validatedResponse = mlAdapter.validateMLOutput(tierNumber, mlResponse, gradeLevel);
+      validatedResponse = mlAdapter.validateMLOutput(mlResponse, uid, gradeLevel);
     } catch (validationErr) {
       if (validationErr instanceof mlAdapter.MLValidationError) {
         logger.error('ML output validation failed', {
