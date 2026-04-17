@@ -16,9 +16,9 @@
   "middle_school_recommendations___or_null": {
     "stream_suggestions": [
       {
-        "stream": "string — e.g. PCM with Computer Science",
+        "stream": "string — Name of the recommended stream (e.g., PCB with Psychology, Commerce with Math, Humanities)",
         "favorability_percentage": "number 0-100",
-        "reason": "string — one-line justification"
+        "reason": "string — one-line justification based on student profile"
       }
     ],
     "career_cards": [
@@ -40,17 +40,17 @@
 
   "high_school_recommendations___or_null": {
     "pathway_suggestions": [
-      "string — e.g. B.Tech Computer Science, BCA, B.Sc IT"
+      "string — relevant undergrad pathway matching student's stream (e.g., MBBS for PCB, B.Com for Commerce, B.Tech for PCM)"
     ],
     "exam_suggestions": [
       {
-        "exam_name": "string — e.g. JEE Mains",
+        "exam_name": "string — relevant entrance exam matching the pathway (e.g., NEET, CLAT, CUET, JEE)",
         "confidence_score": "number 0-100",
         "note": "string — prep notes or caveats"
       }
     ],
     "recommended_careers": [
-      "string — e.g. Systems Analyst, Backend Engineer"
+      "string — specific careers derived from the pathway"
     ],
     "action_items": [
       "string — concrete next step (e.g. register for exam, start prep course)"
@@ -59,9 +59,9 @@
   },
 
   "undergrad_recommendations___or_null": {
-    "domain_focus": "string — primary domain to target (e.g. Data Analytics / Supply Chain Tech)",
+    "domain_focus": "string — primary domain to target (e.g., Data Analytics, Corporate Law, Healthcare, Marketing)",
     "recommended_careers": [
-      "string — e.g. Data Analyst, Operations Tech Manager"
+      "string — e.g., Data Analyst, Corporate Lawyer, Medical Officer, Marketing Manager"
     ],
     "skills_needed": [
       "string — specific skills to acquire (e.g. SQL, Python, Tableau)"

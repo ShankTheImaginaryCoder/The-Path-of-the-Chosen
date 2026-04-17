@@ -13,3 +13,4 @@ IMPORTANT:
 - All scores and percentages must be numbers, not strings
 - Include at least 2 stream/career suggestions per block
 - Every `action_items` array must contain at least 2 concrete next steps
+- CRITICAL: The examples in the schema are just illustrative. Ensure your recommendations (streams, pathways, exams) STRICTLY align with the student's actual background, chosen subjects (like PCB, Commerce, Arts), and interests. Do NOT default to recommending engineering or JEE unless it explicitly matches the student's profile.
