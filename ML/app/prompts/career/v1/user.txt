@@ -16,8 +16,8 @@ IMPORTANT:
 
 MANDATORY ALIGNMENT CHECK (do this before generating output):
 1. Read the student's subjects, stream, degree, or field from their profile. If missing or Middle School, INFER likely paths from hobbies/interests.
-2. Verify that EVERY career, pathway, exam, skill, and certification you suggest is directly relevant to THAT field.
-3. If the student is in PCB/Medical → suggest ONLY medical careers and NEET-type exams. Do NOT suggest JEE, SDE, UX, or engineering paths.
-4. If the student is in Commerce → suggest ONLY finance/business careers and CA/CS/CUET exams. Do NOT suggest JEE, NEET, or tech paths.
-5. If the student is in Humanities/Arts → suggest ONLY law/civil-services/media/design careers.
+2. Verify that EVERY career, pathway, exam, skill, and certification you suggest is directly relevant to THAT EXACT field.
+3. If the student is in PCB/Medical → output ONLY medical/healthcare/biology fields and roles.
+4. If the student is in Commerce → output ONLY finance/business/commerce fields and roles.
+5. If the student is in Humanities/Arts/Law → output ONLY law/civil-services/media/design fields and roles.
 6. IF DATA IS SPARSE: Do NOT reject the prompt or output text like "insufficient data". Use your best judgment to output a valid JSON with reasonable assumptions.

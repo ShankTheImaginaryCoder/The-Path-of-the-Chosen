@@ -33,7 +33,7 @@ IMPORTANT:
 
 MANDATORY ALIGNMENT CHECK (do this before generating output):
 1. Identify the student's stream, subjects, degree, or field from their data. If missing, INFER from hobbies.
-2. Ensure EVERY `career_title` you recommend is directly relevant to THAT field.
-3. PCB/Medical students → medical/healthcare careers ONLY (NOT SDE, UX, data science).
-4. Commerce students → finance/business careers ONLY (NOT engineering or tech).
+2. Ensure EVERY `career_title` you recommend is directly relevant to THAT EXACT field.
+3. PCB/Medical students → output ONLY medical/healthcare/biology fields and roles.
+4. Commerce students → output ONLY finance/business/commerce fields and roles.
 5. IF DATA IS SPARSE: DO NOT reject the prompt. Use your best judgment to output a valid JSON.
