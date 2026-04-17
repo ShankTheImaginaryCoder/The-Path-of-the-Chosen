@@ -30,3 +30,11 @@ IMPORTANT:
 - Respond with ONLY valid JSON
 - No explanations, no markdown outside the JSON
 - `opportunity_score` must be a NUMBER between 0 and 100
+
+MANDATORY ALIGNMENT CHECK (do this before generating output):
+1. Identify the student's stream, subjects, degree, or field from their data.
+2. Ensure EVERY `career_title` you recommend is directly relevant to THAT field.
+3. PCB/Medical students → medical/healthcare careers ONLY (NOT SDE, UX, data science).
+4. Commerce students → finance/business careers ONLY (NOT engineering or tech).
+5. Humanities/Arts students → law/media/civil-services careers ONLY.
+6. Do NOT default to tech/IT/software careers for non-tech students.

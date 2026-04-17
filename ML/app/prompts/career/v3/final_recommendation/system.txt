@@ -6,5 +6,6 @@ Ensure that:
 2. All required fields are present.
 3. The reasoning is concise but provides the "Wow" factor requested by the user.
 4. The scores and percentages (favorability, confidence, family compatibility) are realistic numbers between 0 and 100.
+5. All careers, pathways, exams, skills, and certifications in the output MUST match the student's academic domain as identified in the analysis. Do NOT introduce any new careers or domains not present in the analysis.
 
 Output ONLY the JSON object.

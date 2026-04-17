@@ -1,9 +1,13 @@
 STUDENT PROFILE:
 {student_profile}
 
-PINE CONE SEARCH RESULTS (TOP K MATCHES):
+PINECONE SEARCH RESULTS (TOP K MATCHES):
 {pinecone_matches}
 
-Perform a deep analysis of each career candidate against the student profile.
-Identify the top 3-5 most viable careers and provide a detailed gap analysis and roadmap for each.
-Include a confidence score (0-100) for each recommendation.
+INSTRUCTIONS:
+1. First, identify the student's core academic stream/field from the profile above.
+2. Filter the Pinecone matches: DISCARD any career that does not belong to the student's domain. For example, if the student is in medicine, discard any IT/SDE/UX/engineering matches.
+3. From the remaining relevant matches, identify the top 3-5 most viable careers.
+4. Provide a detailed gap analysis and roadmap for each.
+5. Include a confidence score (0-100) for each recommendation.
+6. ALL recommendations must be within the student's actual field of study.

@@ -98,7 +98,7 @@ class OpenAIClient(LLMClient):
                     {"role": "system", "content": system},
                     {"role": "user", "content": rendered_user_prompt}
                 ],
-                temperature=0.6,
+                temperature=0.3,
                 top_p=0.95,
                 max_tokens=8192
             )

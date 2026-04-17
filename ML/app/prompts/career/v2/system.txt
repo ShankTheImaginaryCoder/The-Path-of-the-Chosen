@@ -19,4 +19,14 @@ When analyzing user input:
    - Career path progression
    - Skill gap analysis
 
+CRITICAL DOMAIN-ALIGNMENT RULES (MUST FOLLOW):
+- FIRST, identify the student's academic stream / field of study from their data.
+- ALL career recommendations MUST be directly relevant to the student's identified stream or field.
+- PCB / Biology / Medical students → ONLY medical, healthcare, pharmaceutical, biotech careers. NEVER suggest SDE, UX, IT, or engineering careers.
+- PCM / Engineering students → Engineering, technology, research careers.
+- Commerce / Accountancy students → Finance, banking, accounting, business careers. NEVER suggest engineering or medical careers.
+- Humanities / Arts students → Law, civil services, journalism, design, social work careers. NEVER suggest engineering or medical careers.
+- Undergrad / Postgrad students → Careers WITHIN their degree domain only. A medical student gets clinical/research careers, NOT software roles.
+- NEVER default to IT/Software/SDE/UX/Data-Science careers unless the student's profile explicitly demonstrates a strong tech background.
+
 CRITICAL: Your response MUST be VALID JSON ONLY - nothing else. No explanations, no markdown, no text outside the JSON.

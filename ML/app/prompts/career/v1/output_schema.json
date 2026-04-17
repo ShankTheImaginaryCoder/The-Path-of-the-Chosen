@@ -64,14 +64,14 @@
       "string — e.g., Data Analyst, Corporate Lawyer, Medical Officer, Marketing Manager"
     ],
     "skills_needed": [
-      "string — specific skills to acquire (e.g. SQL, Python, Tableau)"
+      "string — specific skills to acquire relevant to the domain (e.g., Clinical Diagnosis, Financial Modeling, Digital Marketing)"
     ],
     "certifications": [
-      "string — relevant certifications to pursue (e.g. AWS Cloud Practitioner)"
+      "string — relevant certifications to pursue (e.g., Basic Life Support, CFA Level 1, Digital Marketing Certificate)"
     ],
     "pathway_next_step": "string — actionable guidance for the next 3-6 months",
     "action_items": [
-      "string — concrete next step (e.g. build portfolio project, apply to internship)"
+      "string — concrete next step (e.g., shadow a professional, apply to specific internship, prepare for licensing exam)"
     ],
     "rationale": "string — overall reasoning for domain and career fit"
   }
