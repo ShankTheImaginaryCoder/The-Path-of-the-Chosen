@@ -119,7 +119,7 @@ const undergradBlock = Joi.object({
 const unifiedMLOutputSchema = Joi.object({
   user_id: Joi.string().allow(null, '').optional(),
   timestamp: Joi.string().allow(null, '').optional(),
-  grade_level: Joi.string().valid('MIDDLE_SCHOOL', 'HIGH_SCHOOL', 'UNDERGRAD').allow(null, '').optional(),
+  grade_level: Joi.string().valid('MIDDLE_SCHOOL', 'HIGH_SCHOOL', 'UNDERGRAD', 'UNDERGRADUATE').allow(null, '').optional(),
   common_insights: commonInsightsSchema.allow(null).optional(),
   middle_school_recommendations: middleSchoolBlock.allow(null).optional(),
   high_school_recommendations: highSchoolBlock.allow(null).optional(),
@@ -234,7 +234,8 @@ function validateMLOutput(rawResponse, fallbackUid, fallbackGradeLevel) {
   const gradeMap = {
     'MIDDLE_SCHOOL': 'middle_school_recommendations',
     'HIGH_SCHOOL': 'high_school_recommendations',
-    'UNDERGRAD': 'undergrad_recommendations'
+    'UNDERGRAD': 'undergrad_recommendations',
+    'UNDERGRADUATE': 'undergrad_recommendations'
   };
 
   const expectedKey = gradeMap[fallbackGradeLevel];
