@@ -1,8 +1,6 @@
-import 'dart:ui';
+// import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:provider/provider.dart';
-import 'package:career_app/providers/backend_provider.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -54,12 +52,6 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
         password: _passwordController.text.trim(),
       );
 
-      // Create user profile on backend
-      if (mounted) {
-        final backendProvider = Provider.of<BackendProvider>(context, listen: false);
-        await backendProvider.createUserProfile();
-      }
-
       if (mounted) {
         Navigator.pushReplacementNamed(context, '/home');
       }
@@ -94,6 +86,91 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
       }
     } finally {
       if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  Future<void> _showForgotPasswordDialog() async {
+    final emailController = TextEditingController(text: _emailController.text);
+    String? resultEmail;
+    try {
+      resultEmail = await showDialog<String?>(
+        context: context,
+        builder: (dialogContext) {
+          return AlertDialog(
+            title: const Text('Reset Password'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text('Enter your email to receive password reset instructions.'),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: emailController,
+                  keyboardType: TextInputType.emailAddress,
+                  decoration: const InputDecoration(
+                    hintText: 'your.email@example.com',
+                  ),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () {
+                  Navigator.of(dialogContext).pop(null);
+                },
+                child: const Text('Cancel'),
+              ),
+              TextButton(
+                onPressed: () {
+                  final email = emailController.text.trim();
+                  Navigator.of(dialogContext).pop(email);
+                },
+                child: const Text('Send'),
+              ),
+            ],
+          );
+        },
+      );
+
+      if (resultEmail == null) return; // user cancelled
+
+      final email = resultEmail.trim();
+      if (email.isEmpty || !email.contains('@')) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Please enter a valid email address.'),
+              backgroundColor: Colors.red,
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        }
+        return;
+      }
+
+      try {
+        await FirebaseAuth.instance.sendPasswordResetEmail(email: email);
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Password reset email sent. Check your inbox.'),
+              backgroundColor: Colors.green,
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        }
+      } on FirebaseAuthException catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(e.message ?? 'Failed to send reset email.'),
+              backgroundColor: Colors.red,
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        }
+      }
+    } finally {
+      emailController.dispose();
     }
   }
 
@@ -287,9 +364,7 @@ Widget build(BuildContext context) {
               Align(
                 alignment: Alignment.centerRight,
                 child: TextButton(
-                  onPressed: () {
-                    // Navigate to forgot password
-                  },
+                  onPressed: _showForgotPasswordDialog,
                   style: TextButton.styleFrom(
                     padding: EdgeInsets.zero,
                     minimumSize: const Size(0, 30),
@@ -371,7 +446,7 @@ Widget build(BuildContext context) {
                     // Implement Google Sign In
                   },
                   style: OutlinedButton.styleFrom(
-                    side: BorderSide(color: Colors.grey.shade300),
+                    side: const BorderSide(color: Color.fromARGB(59, 148, 147, 147)),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14),
                     ),
@@ -398,7 +473,7 @@ Widget build(BuildContext context) {
                       const Text(
                         'Continue with Google',
                         style: TextStyle(
-                          color: Color(0xFF1F2937),
+                          color: Color.fromARGB(255, 0, 0, 0),
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
                         ),
@@ -441,7 +516,7 @@ Widget build(BuildContext context) {
           obscureText: obscureText,
           keyboardType: keyboardType,
           validator: validator,
-          style: const TextStyle(fontSize: 14),
+          style: const TextStyle(fontSize: 14, color: Color(0xFF111827)),
           decoration: InputDecoration(
             hintText: hint,
             hintStyle: TextStyle(

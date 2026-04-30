@@ -1,13 +1,13 @@
 {
   "project_info": {
-    "project_number": "680412828111",
-    "project_id": "the-path-of-the-chosen-a93b2",
-    "storage_bucket": "the-path-of-the-chosen-a93b2.firebasestorage.app"
+    "project_number": "304597801949",
+    "project_id": "path-of-the-chosen",
+    "storage_bucket": "path-of-the-chosen.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:680412828111:android:cdeae80f43b76a3b0c82ba",
+        "mobilesdk_app_id": "1:304597801949:android:66a9434c7bbfd4dab7f434",
         "android_client_info": {
           "package_name": "com.example.career_app"
         }
@@ -15,7 +15,26 @@
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyCWgsb3PKXIaYCvcfAv9WVk8KXeSyUbscs"
+          "current_key": "AIzaSyBS78xt7JGJuPUI7B1p5fhuVF8bCGWrIDU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:304597801949:android:0fe55a7525695f86b7f434",
+        "android_client_info": {
+          "package_name": "com.example.myapp"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBS78xt7JGJuPUI7B1p5fhuVF8bCGWrIDU"
         }
       ],
       "services": {
