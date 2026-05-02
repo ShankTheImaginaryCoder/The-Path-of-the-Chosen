@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart'; // For debugPrint
 
 class BackendService {
   static const String baseUrl = "http://10.0.2.2:5000/api";
@@ -11,22 +12,41 @@ class BackendService {
     return await user.getIdToken();
   }
 
+
+  /// Debug log for all API requests
+  static void _logRequest(String method, String url, [dynamic body]) {
+    // This log proves the frontend is sending a request to the backend
+    debugPrint('[API REQUEST] $method $url');
+    if (body != null) debugPrint('[API REQUEST BODY] $body');
+  }
+
+  /// Debug log for all API responses
+  static void _logResponse(String method, String url, http.Response resp) {
+    // This log proves the frontend received a response from the backend
+    debugPrint('[API RESPONSE] $method $url (${resp.statusCode})');
+    debugPrint('[API RESPONSE BODY] ${resp.body}');
+  }
+
   static Future<http.Response> _authorizedGet(String path) async {
     final token = await _getToken();
     final url = Uri.parse("$baseUrl$path");
-    return await http.get(
+    _logRequest('GET', url.toString());
+    final resp = await http.get(
       url,
       headers: {
         if (token != null) "Authorization": "Bearer $token",
         "Content-Type": "application/json",
       },
     );
+    _logResponse('GET', url.toString(), resp);
+    return resp;
   }
 
   static Future<http.Response> _authorizedPost(String path, Map<String, dynamic> body) async {
     final token = await _getToken();
     final url = Uri.parse("$baseUrl$path");
-    return await http.post(
+    _logRequest('POST', url.toString(), body);
+    final resp = await http.post(
       url,
       headers: {
         if (token != null) "Authorization": "Bearer $token",
@@ -34,12 +54,15 @@ class BackendService {
       },
       body: jsonEncode(body),
     );
+    _logResponse('POST', url.toString(), resp);
+    return resp;
   }
 
   static Future<http.Response> _authorizedPut(String path, Map<String, dynamic> body) async {
     final token = await _getToken();
     final url = Uri.parse("$baseUrl$path");
-    return await http.put(
+    _logRequest('PUT', url.toString(), body);
+    final resp = await http.put(
       url,
       headers: {
         if (token != null) "Authorization": "Bearer $token",
@@ -47,6 +70,8 @@ class BackendService {
       },
       body: jsonEncode(body),
     );
+    _logResponse('PUT', url.toString(), resp);
+    return resp;
   }
 
   // ========================
@@ -56,13 +81,16 @@ class BackendService {
   static Future<void> createUserOnBackend() async {
     final token = await _getToken();
     if (token == null) return;
-    await http.post(
-      Uri.parse("$baseUrl/create-user"),
+    final url = Uri.parse("$baseUrl/create-user");
+    _logRequest('POST', url.toString());
+    final resp = await http.post(
+      url,
       headers: {
         "Authorization": "Bearer $token",
         "Content-Type": "application/json",
       },
     );
+    _logResponse('POST', url.toString(), resp);
   }
 
   static Future<Map<String, dynamic>> getUserProfile() async {
@@ -184,7 +212,45 @@ class BackendService {
   // Recommendations (new POST)
   // ========================
 
-  /// POST /api/recommend — Generate recommendations from provided input
+  /// POST /api/recommend — Generate tiered recommendations
+  static Future<Map<String, dynamic>> postTieredRecommendation({
+    required String gradeLevel,
+    required int currentTierCompleted,
+    required Map<String, dynamic> tierData,
+  }) async {
+    final resp = await _authorizedPost("/recommend", {
+      "grade_level": gradeLevel,
+      "current_tier_completed": currentTierCompleted,
+      "tier_data": tierData,
+    });
+
+    if (resp.statusCode == 200) {
+      final data = jsonDecode(resp.body);
+      return {
+        "source": data["source"] ?? "unknown",
+        "data": data["data"] ?? {},
+      };
+    } else if (resp.statusCode == 400) {
+      final body = jsonDecode(resp.body);
+      final details = body["details"];
+      final detailStr = details is List
+          ? details.map((d) => "${d['field']}: ${d['message']}").join('\n')
+          : body["error"] ?? "Validation failed";
+      throw Exception("validation_error:$detailStr");
+    } else if (resp.statusCode == 401) {
+      throw Exception("unauthorized");
+    } else if (resp.statusCode == 429) {
+      throw Exception("rate_limited");
+    } else if (resp.statusCode == 502) {
+      throw Exception("ml_service_error:Service temporarily unavailable");
+    } else if (resp.statusCode == 504) {
+      throw Exception("ml_timeout:Request timed out, please try again");
+    } else {
+      throw Exception("Failed to post recommendation: ${resp.statusCode}");
+    }
+  }
+
+  /// POST /api/recommend — Legacy (kept for backward compat)
   static Future<Map<String, dynamic>> postRecommendation({
     required List<String> skills,
     required List<String> interests,

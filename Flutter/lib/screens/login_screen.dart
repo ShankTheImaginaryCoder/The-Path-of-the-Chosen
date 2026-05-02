@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:provider/provider.dart';
 import 'package:career_app/providers/backend_provider.dart';
+import 'package:career_app/services/session_manager.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -46,21 +47,50 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
   Future<void> _signIn() async {
     if (!_formKey.currentState!.validate()) return;
 
+
     setState(() => _isLoading = true);
+    debugPrint('[LOGIN] Attempting Firebase login for ${_emailController.text.trim()}');
 
     try {
-      await FirebaseAuth.instance.signInWithEmailAndPassword(
+      final userCredential = await FirebaseAuth.instance.signInWithEmailAndPassword(
         email: _emailController.text.trim(),
         password: _passwordController.text.trim(),
       );
+      debugPrint('[LOGIN] Firebase login successful. Now calling backend to create user profile.');
 
-      // Create user profile on backend
+      // Save session locally (userId, email, token)
+      final user = userCredential.user;
+      final token = await user?.getIdToken();
+      if (user != null) {
+        await SessionManager.saveSession(
+          userId: user.uid,
+          email: user.email ?? '',
+          token: token,
+        );
+        debugPrint('[LOGIN] Session saved locally (SharedPreferences).');
+      }
+
+      // Create user profile on backend (with timeout)
       if (mounted) {
         final backendProvider = Provider.of<BackendProvider>(context, listen: false);
-        await backendProvider.createUserProfile();
+        try {
+          await backendProvider.createUserProfile().timeout(const Duration(seconds: 10));
+        } catch (e) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text('Backend error: ${e.toString()}'),
+                backgroundColor: Colors.red,
+                behavior: SnackBarBehavior.floating,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              ),
+            );
+          }
+        }
       }
 
       if (mounted) {
+        debugPrint('[LOGIN] Navigation to home screen after backend call.');
         Navigator.pushReplacementNamed(context, '/home');
       }
     } on FirebaseAuthException catch (e) {
@@ -83,6 +113,7 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
       }
 
       if (mounted) {
+        debugPrint('[LOGIN] Firebase login error: $message');
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(message),
@@ -94,6 +125,7 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
       }
     } finally {
       if (mounted) setState(() => _isLoading = false);
+      debugPrint('[LOGIN] Login process complete.');
     }
   }
 
